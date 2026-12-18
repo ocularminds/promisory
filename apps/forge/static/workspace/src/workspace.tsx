@@ -52,6 +52,11 @@ import {
   type Client,
 } from "./client";
 import { EmbeddedView } from "./embedded";
+import {
+  rovoPrompt,
+  rovoQuestionLabels,
+  type RovoQuestion,
+} from "./rovo-prompts";
 
 const provenanceLabels: Record<string, string> = {
   EXPLICIT_ADMIN: "Set by an administrator",
@@ -1251,12 +1256,14 @@ export function App() {
                     "Overview",
                     "See what needs attention, who can act, and which outcomes have evidence.",
                     <>
-                      {client.askRovo ? (
+                      {client.askRovo && workspace.project ? (
                         <button
                           onClick={async () => {
                             try {
                               await client.askRovo!(
-                                `What threatens the commitments in Jira project ${projectId}? Use Promisory tools and cite current evidence.`,
+                                rovoPrompt("PROJECT_BRIEF", {
+                                  projectId: workspace.project!.id,
+                                }),
                               );
                             } catch (e) {
                               setError(String(e));
@@ -2388,6 +2395,57 @@ export function App() {
                           </div>
                         )}
                         {scopedError("detail")}
+                        {client.askRovo &&
+                          activeVersion(current.value) &&
+                          !current.value.closure &&
+                          (() => {
+                            const health = assessment(current.value.id)?.health;
+                            const questions: RovoQuestion[] = [
+                              ...(resultState(current.value) !== "VERIFIED" &&
+                              health &&
+                              health !== "ON_TRACK"
+                                ? (["WHY_AT_RISK", "RECOVERY_OPTIONS"] as const)
+                                : []),
+                              "STAKEHOLDER_UPDATE",
+                            ];
+                            return (
+                              <div
+                                className="ask-rovo"
+                                role="group"
+                                aria-labelledby="ask-rovo-title"
+                              >
+                                <h3 id="ask-rovo-title">Ask Rovo</h3>
+                                <div className="button-row">
+                                  {questions.map((q) => (
+                                    <button
+                                      key={q}
+                                      onClick={() =>
+                                        void client.askRovo!(
+                                          rovoPrompt(q, {
+                                            projectId:
+                                              workspace.project?.id ??
+                                              agreement.projectIds[0]!,
+                                            commitmentId: current.value.id,
+                                            title: agreement.title,
+                                          }),
+                                        ).catch((e) => setError(String(e)))
+                                      }
+                                    >
+                                      {
+                                        rovoQuestionLabels[
+                                          q as keyof typeof rovoQuestionLabels
+                                        ]
+                                      }
+                                    </button>
+                                  ))}
+                                </div>
+                                <p className="footnote">
+                                  Rovo reads the same cited brief you see here.
+                                  It drafts; it cannot approve, apply or send.
+                                </p>
+                              </div>
+                            );
+                          })()}
                         <details>
                           <summary>
                             Teamwork Graph relations

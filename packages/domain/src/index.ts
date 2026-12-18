@@ -7,3 +7,4 @@ export * from "./changes";
 export * from "./metrics";
 export * from "./sections";
 export * from "./retention";
+export * from "./brief";

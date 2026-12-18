@@ -36,6 +36,16 @@ describe("Atlassian MCP exposure", () => {
     expect(server!.tools).not.toContain("promisory-recovery");
   });
 
+  it("registers the commitment brief as a read-only agent action", () => {
+    const brief = manifest.modules.action.find(
+      (a) => a.key === "promisory-brief",
+    );
+    expect(brief?.actionVerb).toBe("GET");
+    expect(
+      manifest.modules.function.find((f) => f.key === brief!.function)?.handler,
+    ).toBe("rovo.getBrief");
+  });
+
   it("removes Teamwork Graph data, graph source references and Rovo-origin proposals before external serialization", () => {
     const projected = externalProjection({
       result: {

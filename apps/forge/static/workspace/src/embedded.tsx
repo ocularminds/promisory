@@ -9,6 +9,7 @@ import {
   formatRelative,
 } from "./components";
 import type { Client } from "./client";
+import { rovoPrompt } from "./rovo-prompts";
 
 export function EmbeddedView({
   client,
@@ -251,7 +252,12 @@ export function EmbeddedView({
                   <button
                     onClick={() =>
                       void client.askRovo!(
-                        `Explain the impact on the commitment "${c.title}" and cite current evidence.`,
+                        rovoPrompt("IMPACT_HERE", {
+                          projectId: workspace.project?.id ?? c.projectIds[0]!,
+                          commitmentId: a.commitmentId,
+                          title: c.title,
+                          issueKey: work?.displayKey,
+                        }),
                       ).catch((e) => onError(String(e)))
                     }
                   >

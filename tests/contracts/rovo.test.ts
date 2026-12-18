@@ -34,6 +34,8 @@ import {
   proposeCommitment,
   draftRecoveryProposal,
   listMyReviews,
+  getBrief,
+  mcpCommitments,
 } from "../../apps/forge/src/rovo";
 
 async function setup() {
@@ -273,5 +275,46 @@ describe("shared Rovo tools with synthetic trusted Forge context", () => {
     expect(
       Array.isArray(designated.result) && designated.result.length > 0,
     ).toBe(true);
+  });
+  it("returns one cited brief, refuses recipients and malformed times, and serves the same brief over MCP without graph data", async () => {
+    await setup();
+    const brief = (await getBrief(
+      { projectId: "10000", commitmentId: "PM-101" },
+      {},
+    )) as unknown as {
+      result: { commitments: Array<Record<string, unknown>> };
+    };
+    const [pm101] = brief.result.commitments;
+    expect(pm101).toMatchObject({
+      commitmentId: "PM-101",
+      health: "AT_RISK",
+      decision: { kind: "NONE" },
+    });
+    expect(JSON.stringify(pm101)).toContain('"issueKey":"MX-137"');
+    const recipients = await getBrief(
+      { projectId: "10000", recipients: ["someone@example.invalid"] },
+      {},
+    );
+    expect(recipients.result).toBeNull();
+    expect(serviceFor).toHaveBeenCalledTimes(1);
+    const malformed = await getBrief(
+      { projectId: "10000", since: "last week" },
+      {},
+    );
+    expect(malformed.result).toBeNull();
+    expect(malformed.coverage).toBe("UNKNOWN");
+    const since = (await getBrief(
+      { projectId: "10000", since: "2026-11-17T00:00:00.000Z" },
+      {},
+    )) as unknown as { result: { since: string } };
+    expect(since.result.since).toBe("2026-11-17T00:00:00.000Z");
+    const external = (await mcpCommitments(
+      { projectId: "10000", view: "brief" },
+      {},
+    )) as { result: { briefVersion: string }; egress: string };
+    expect(external.result.briefVersion).toBe("promisory.brief.v1");
+    expect(external.egress).toBe("MCP_GRAPH_EXCLUDED");
+    expect(JSON.stringify(external)).not.toContain("TEAMWORK_GRAPH");
+    expect(JSON.stringify(external)).toContain("MX-137");
   });
 });
