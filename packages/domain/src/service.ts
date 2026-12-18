@@ -132,9 +132,59 @@ export function describeChange(
         : `${key(s.sourceId)} was ${verb}${s.fields.length ? ` (${s.fields.slice(0, 5).join(", ")})` : ""}.`;
   return `${what} ${relationText[impact.relation]} The assessment below reflects current source values.`;
 }
+export type SlipAssessment = NonNullable<RecoveryProposal["slip"]>;
+export type SlipBaseline = {
+  dueDate: string | null;
+  source: "AGREEMENT" | "APPLIED_HISTORY" | "CURRENT";
+};
+/**
+ * The date a supporting item's slip is measured from. Agreements accepted with
+ * a budget record it; earlier versions fall back to the date before the first
+ * change Promisory applied under that version, then to the current date.
+ */
+export function slipBaselineFor(
+  record: Pick<CommitmentRecord, "proposals" | "operations">,
+  version: Pick<CommitmentVersion, "version" | "slipBaselines">,
+  work: { id: string; externalId: string },
+  currentDueDate: string | null,
+): SlipBaseline {
+  const agreed = version.slipBaselines?.find((b) => b.workId === work.id);
+  if (agreed) return { dueDate: agreed.dueDate, source: "AGREEMENT" };
+  const applied = record.operations
+    .filter((o) => o.stage === "SUCCEEDED")
+    .map((o) => record.proposals.find((p) => p.id === o.proposalId))
+    .filter(
+      (p): p is RecoveryProposal =>
+        p !== undefined &&
+        p.commitmentVersion === version.version &&
+        p.effect.issueId === work.externalId,
+    )
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  if (applied)
+    return {
+      dueDate: applied.effect.expectedDueDate,
+      source: "APPLIED_HISTORY",
+    };
+  return { dueDate: currentDueDate, source: "CURRENT" };
+}
+/** Slip already used by a supporting item, measured from its baseline. */
+export function slipUsage(
+  record: Pick<CommitmentRecord, "proposals" | "operations">,
+  version: Pick<CommitmentVersion, "version" | "slipBaselines">,
+  work: { id: string; externalId: string; targetDate?: string | null },
+): number | undefined {
+  const base = slipBaselineFor(record, version, work, work.targetDate ?? null);
+  return base.dueDate && work.targetDate
+    ? Temporal.PlainDate.from(base.dueDate).until(work.targetDate, {
+        largestUnit: "days",
+      }).days
+    : undefined;
+}
 /**
  * Compare a proposed Jira date move with the agreed slip budget. Pure and
- * server-side; the result is hashed into the proposal intent.
+ * server-side; the result is hashed into the proposal intent. The budget is
+ * cumulative per supporting item: slip is measured from the baseline, not
+ * from the current date, so several small moves cannot exceed it together.
  */
 export function assessSlip(
   agreement: Pick<
@@ -143,28 +193,41 @@ export function assessSlip(
   >,
   expectedDueDate: string | null,
   desiredDueDate: string,
-) {
+  baseline: SlipBaseline = { dueDate: expectedDueDate, source: "CURRENT" },
+): SlipAssessment {
   const deadline = Temporal.Instant.from(agreement.agreedDueAt)
     .toZonedDateTimeISO(agreement.timeZone)
     .toPlainDate();
   const desired = Temporal.PlainDate.from(desiredDueDate);
-  const delayDays = expectedDueDate
-    ? Temporal.PlainDate.from(expectedDueDate).until(desired, {
-        largestUnit: "days",
-      }).days
-    : 0;
+  const days = (from: string, to: Temporal.PlainDate) =>
+    Temporal.PlainDate.from(from).until(to, { largestUnit: "days" }).days;
+  const delayDays = expectedDueDate ? days(expectedDueDate, desired) : 0;
   const exceedsCommitmentDeadline =
     Temporal.PlainDate.compare(desired, deadline) > 0;
+  const budget = agreement.slipBudgetDays;
+  if (budget === undefined)
+    return { delayDays, withinBudget: false, exceedsCommitmentDeadline };
+  const measurable = expectedDueDate !== null && baseline.dueDate !== null;
+  const consumedDays = measurable
+    ? days(baseline.dueDate!, Temporal.PlainDate.from(expectedDueDate!))
+    : undefined;
+  const totalSlipDays = measurable
+    ? days(baseline.dueDate!, desired)
+    : undefined;
   return {
     delayDays,
-    ...(agreement.slipBudgetDays !== undefined
-      ? { budgetDays: agreement.slipBudgetDays }
+    budgetDays: budget,
+    baselineDueDate: baseline.dueDate,
+    baselineSource: baseline.source,
+    ...(measurable
+      ? {
+          consumedDays: consumedDays!,
+          totalSlipDays: totalSlipDays!,
+          remainingDays: budget - totalSlipDays!,
+        }
       : {}),
     withinBudget:
-      agreement.slipBudgetDays !== undefined &&
-      expectedDueDate !== null &&
-      delayDays <= agreement.slipBudgetDays &&
-      !exceedsCommitmentDeadline,
+      measurable && totalSlipDays! <= budget && !exceedsCommitmentDeadline,
     exceedsCommitmentDeadline,
   };
 }
@@ -1312,11 +1375,25 @@ export class PromisoryService {
         );
         const previous = activeVersion(stored.value);
         const sourceBasis = await this.basisFor(agreement),
-          sourceReferences = [];
-        for (const workId of agreement.supportingWorkIds)
-          sourceReferences.push(
-            (await this.sources.work(workId.split(":").at(-1)!)).source,
-          );
+          sourceReferences = [],
+          slipBaselines: { workId: string; dueDate: string | null }[] = [];
+        for (const workId of agreement.supportingWorkIds) {
+          const work = await this.sources.work(workId.split(":").at(-1)!);
+          sourceReferences.push(work.source);
+          if (agreement.slipBudgetDays !== undefined)
+            slipBaselines.push({
+              workId,
+              // A renegotiation keeps the earlier baseline, so re-accepting
+              // an agreement cannot reset slip already used.
+              dueDate:
+                previous?.slipBudgetDays !== undefined
+                  ? (previous.slipBaselines?.find((b) => b.workId === workId)
+                      ?.dueDate ??
+                    work.targetDate ??
+                    null)
+                  : (work.targetDate ?? null),
+            });
+        }
         const states = await Promise.all(
           agreement.projectIds.map((id) => this.projectState(id)),
         );
@@ -1343,6 +1420,7 @@ export class PromisoryService {
           stakeholderBindingIds: previous?.stakeholderBindingIds ?? [],
           sourceBasis,
           sourceReferences,
+          ...(agreement.slipBudgetDays !== undefined ? { slipBaselines } : {}),
           ...(previous ? { supersedesVersion: previous.version } : {}),
         });
         stored.value.versions.push(version);
@@ -2118,7 +2196,12 @@ export class PromisoryService {
           basis: await this.basisFor(c),
           canonicalizationVersion: "promisory.canonical-json.v1" as const,
           alternative: input.alternative,
-          slip: assessSlip(c, work.targetDate ?? null, input.desiredDueDate),
+          slip: assessSlip(
+            c,
+            work.targetDate ?? null,
+            input.desiredDueDate,
+            slipBaselineFor(stored.value, c, work, work.targetDate ?? null),
+          ),
         };
         stored.value.proposals.push(
           proposalSchema.parse({
@@ -2132,7 +2215,7 @@ export class PromisoryService {
           material.slip.exceedsCommitmentDeadline
             ? "Prepared an exact Jira due-date change that moves supporting work past the commitment deadline. The commitment deadline is unchanged; renegotiate the promise separately."
             : material.slip.withinBudget
-              ? `Prepared an exact Jira due-date change within the agreed ${material.slip.budgetDays}-day slip budget. The commitment deadline is unchanged.`
+              ? `Prepared an exact Jira due-date change within the agreed ${material.slip.budgetDays}-day slip budget (${material.slip.remainingDays ?? 0} ${material.slip.remainingDays === 1 ? "day" : "days"} left after it). The commitment deadline is unchanged.`
               : "Prepared an exact Jira due-date change outside any agreed slip budget; it needs escalation. The commitment deadline is unchanged.",
         );
         return this.repo.save(
