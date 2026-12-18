@@ -4,6 +4,8 @@ Updated 18 December 2026.
 
 **Status.** App 261938314, *Promisory for Jira*, partner Decionis Inc. Version **4.3.0** has passed Atlassian’s technical review; the listing is in review on ticket [ECOHELP-188076](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-188076). The earlier submission was [ECOHELP-186301](https://ecosystem.atlassian.net/browse/ECOHELP-186301). Publication is manual. The Privacy & Security answers were submitted on 3 December (§8).
 
+**Next version.** The next deployment includes PRs #14, #16, #20 and #22. PR #22 adds **Ask Rovo** on each commitment and the cited commitment brief behind it. Rows marked **CHANGE** describe that build. Send them once it is deployed, and send the Rovo rows only after the golden-question check in §10 passes.
+
 **How to change the listing.** The listing editor is locked while approval is pending. Rows marked **CHANGE** differ from the submitted listing. Send them to Atlassian through the review ticket, as was done for the 17 November media update. That is an owner action. Character counts in brackets were measured.
 
 **Voice.** Calm and precise. Say what changes for the team and back it with something the product does. No superlatives, no invented ROI, and nothing implying that Atlassian built or endorses the app. Never put an Atlassian product name first in the app name.
@@ -28,7 +30,7 @@ The rules forbid the words *Atlassian, plugin, beta, add-on* and *app* in the na
 
 ## 2. Highlights (exactly three)
 
-The current media is the 17 November installed-app set: `inbox-live`, `governed-recovery-live` and `outcome-live`, with 580×330 previews ([media package](assets/ui-retake-2026-11-17)). PRs #14 and #16 were deployed on 18 December and rename headings and filters, so recapture all three from the updated build. Do not include edited Atlassian logos, other vendors' apps, real names or the "Dev" badge.
+The current media is the 17 November installed-app set: `inbox-live`, `governed-recovery-live` and `outcome-live`, with 580×330 previews ([media package](assets/ui-retake-2026-11-17)). The next version (PRs #14, #16, #20 and #22) renames headings and filters and changes the review and Rovo flows, so recapture all three from that build. Do not include edited Atlassian logos, other vendors' apps, real names or the "Dev" badge.
 
 ### Highlight 1: Spot risk the moment work changes
 
@@ -56,6 +58,7 @@ The submitted text promised that "small, reviewed date changes inside an agreed 
 |---|---|---|
 | H1 | Jira issue panel on the bug | `From the engineer's bug: the commitment it blocks, the path to it and who to coordinate with.` [93] |
 | H1 | Rovo turning a PRD into candidates | `Ask the Promisory agent in Rovo to turn a PRD into candidate commitments, each cited to the exact section. People confirm the owner and date.` [141] |
+| H1 · **CHANGE** (new) | A commitment's **Ask Rovo** answer to "Why is this at risk?" | `Ask Rovo from a commitment: the answer cites the blocking Jira item by its key and names who decides. Rovo can draft a stakeholder update for you to send; it cannot approve, apply or send.` [188] |
 | H1 | Work map with the typed path | `Your real Jira hierarchy: stories, tasks and bugs stay peers, and blocking links are shown as dependencies, not invented parents.` [129] |
 | H2 | Recovery comparison with the slip check | `Repair the blocker, reduce scope or renegotiate the promise. The slip check shows how much of the agreed budget a date change uses.` [130] |
 | H3 | Promise ledger | `Project-level reliability against original dates, notice before a slip and the stated value at risk. No individual rankings.` [124] |
@@ -71,7 +74,7 @@ For software teams that promise outcomes to customers, launches and other teams,
 • Commitments with one accountable owner, a deadline in an explicit time zone and checkable acceptance conditions
 • Works with your configured Jira hierarchy; initiatives without native levels appear as labelled planning links
 • Versioned PRD requirements: an edit to the relevant section flags the affected commitments and readiness reviews
-• Rovo agent and read-only MCP tools that explain and draft, but cannot approve or apply
+• Rovo agent and MCP tools give cited summaries and draft updates, but cannot approve, apply or send
 • Independent review for every Jira date change, with slip budgets measured from the agreed date
 • Leaders see promises kept by the original date and how early customers were warned, per project, never per person
 • Every view, answer and export rechecks the user's current access; Teamwork Graph context stays inside Atlassian
@@ -80,8 +83,9 @@ Documentation: https://github.com/ocularminds/promisory#readme
 Support: https://decionis.com/contact
 ```
 
-Measured at **982 characters**. Changes from the submitted text:
+Measured at **994 characters**. Changes from the submitted text:
 - Governed apply is no longer listed as a feature.
+- The Rovo line now covers cited summaries and update drafts (PR #22), and says the agent cannot send.
 - A line for the buyer (leadership reliability) is added.
 - The draft URL placeholders are replaced with the published README and contact page. Confirm that these match the documentation and support URLs already saved in the listing.
 
@@ -93,7 +97,7 @@ Measured at **982 characters**. Changes from the submitted text:
 |---|---|---|
 | Logo | 144×144 PNG | [`marketplace-logo.png`](assets/marketplace-logo.png) |
 | Banner | 1120×548 PNG | [`marketplace-banner-v2.png`](assets/marketplace-banner-v2.png): "See what's at risk. Act within limits. Prove delivery." |
-| Video | YouTube | Sent on 17 November: <https://www.youtube.com/watch?v=4-14LxhZySo> (2:19). A new demo of the 18 December build is being recorded ([script](devpost/submission-v3.md#5-demo-video-for-todays-build)). Send its link through the ticket once it is published, so the listing video matches today's build. |
+| Video | YouTube | Sent on 17 November: <https://www.youtube.com/watch?v=4-14LxhZySo> (2:19). A new demo of the build with PRs #14, #16, #20 and #22 is being recorded ([script](devpost/submission-v3.md#5-demo-video-for-todays-build)). Send its link through the ticket once it is published, so the listing video matches today's build. |
 
 ---
 
@@ -102,7 +106,7 @@ Measured at **982 characters**. Changes from the submitted text:
 - Primary: **Project management** (or delivery/release management if offered)
 - Secondary: **Reporting** or **Workflow**
 
-Search terms to work into copy (the form has no keyword field): commitments, delivery risk, release readiness, PRD traceability, dependencies, customer promises, independent review, Rovo agent.
+Search terms to work into copy (the form has no keyword field): commitments, delivery risk, release readiness, PRD traceability, dependencies, customer promises, independent review, Rovo agent, stakeholder updates.
 
 ---
 
@@ -110,7 +114,7 @@ Search terms to work into copy (the form has no keyword field): commitments, del
 
 | Field | Value |
 |---|---|
-| "What's new" for the next version · **CHANGE** | `Review requests in the approver's inbox, slip budgets measured from the agreed date with used and remaining days, clearer held results that name what is missing, and a sortable, linkable commitment list.` [203]. Describes PRs #14 and #16. Use it when that build is the version under review or the next version. |
+| "What's new" for the next version · **CHANGE** | `Ask Rovo on each commitment: cited answers on risk and recovery, and stakeholder update drafts you review and send. Review requests reach the approver's inbox, slip budgets count from the agreed date, and Apply asks for confirmation.` [233]. Describes PRs #14, #16, #20 and #22. Use it when that build is the version under review or the next version. |
 | Customer terms | <https://decionis.com/terms> (submitted; not the standard agreement) |
 | Privacy statement | <https://decionis.com/privacy> |
 | Support | support@decionis.com · <https://decionis.com/contact> |
@@ -165,6 +169,8 @@ Marketplace confirmed "Responses submitted successfully" on 3 December at 09:19 
 | CAIQ Lite | Not completed |
 | Compliance certifications | None claimed for the app |
 
+The commitment brief and Ask Rovo (PR #22) add no scope, remote host or data flow. Rovo answers stay in Atlassian, and the MCP brief excludes Teamwork Graph data like the other MCP views. No answer above needs to change for them.
+
 The app is **not** eligible for "Runs on Atlassian", because of the optional remote executor. Do not claim it.
 
 ---
@@ -176,9 +182,9 @@ Promisory reads Jira and Confluence as the current user and rechecks access for 
 To review on your own site:
 1. Install, open Apps → Promisory, choose one project in Connections.
 2. Create a commitment and link an issue; reopen a linked bug to see the change notice.
-3. Ask the Promisory agent in Rovo "What threatens this commitment?"
+3. Open the commitment and, under Ask Rovo, choose "Why is this at risk?". The answer cites the Jira items behind it.
 The only write is a Jira due-date change. It needs an independent reviewer and the vendor's authorization service, which is configured per installation. On your site, Apply is held by design and the app says why.
-To see a successful governed change, use our dedicated test site; we will invite two separate reviewer accounts on request. A recording of a hold, approval, read-back and authority receipt: <link to the 18 December demo once published>
+To see a successful governed change, use our dedicated test site; we will invite two separate reviewer accounts on request. A recording of a hold, approval, read-back and authority receipt: <link to the new demo once published>
 ```
 
 ---
@@ -193,6 +199,8 @@ To see a successful governed change, use our dedicated test site; we will invite
 - [x] Pricing bands entered; licensing enabled only in the Marketplace profile
 - [x] Listing submitted; review ticket ECOHELP-188076 recorded
 - [x] Technical review of version 4.3.0 passed
-- [ ] **Send the CHANGE rows (summary, Highlight 2, More details) through the review ticket**
-- [ ] Recapture the highlights from the 18 December build and use the new "What's new"
+- [ ] Deploy the next version (PRs #14, #16, #20 and #22): rerun `npm run release:profiles` first
+- [ ] On the deployed test site, ask the nine golden Rovo questions and grade them with `npm run eval:rovo -- <answers.json>`; keep the answers under `docs/evidence/<release-id>/`
+- [ ] **Send the CHANGE rows (summary, Highlight 2, the new Ask Rovo screenshot, More details, "What's new") through the review ticket**
+- [ ] Recapture the highlights from the deployed build
 - [ ] Before any claim that in-budget changes proceed without escalation: approve and publish the slip-budget policy and provision the customer executor
