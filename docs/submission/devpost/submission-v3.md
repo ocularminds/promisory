@@ -129,9 +129,9 @@ The target is about 3 minutes; Devpost allows up to 5. Record the installed judg
 | 0:20–0:45 | Confluence PRD → the Promisory agent in Rovo proposes a cited candidate; the owner accepts it | The agent drafts with citations; a person sets owner, deadline and acceptance |
 | 0:45–1:05 | **Overview**: the decision card (badge **At risk**, "Customer promise · …", owner and due date with time zone). Then the Jira issue panel → "Open this commitment" | The one decision that matters, reached from the engineer's bug in one click |
 | 1:05–1:20 | "Ask Promisory in Rovo": "What threatens this commitment?" The answer cites the blocking link | Same permission checks in Rovo as in the app |
-| 1:20–1:50 | "Compare recovery options" → pick a date → the slip check shows days used and days left → "Prepare exact proposal". The commitment then shows "Waiting for approval from …" | Recovery choices, the agreed slip budget, and a visible approval handoff |
-| 1:50–2:10 | Switch to the reviewer account: **Inbox** shows the review request → "Open review" → "Approve review" | Independent review; nothing is sent outside the app |
-| 2:10–2:30 | Back as the requester: "Apply reviewed change" → **Change verified**, with the Jira date read back. The commitment's agreed deadline is unchanged | Authority, one Jira write, read-back. The promise is not moved |
+| 1:20–1:50 | "Compare recovery options" → pick a date → the slip check shows days used and days left → "Prepare exact proposal". The Overview card then reads "Recovery in progress" and names who must review | Recovery choices, the agreed slip budget, and a visible approval handoff |
+| 1:50–2:10 | Switch to the reviewer account: **Inbox** shows the request under "Waiting for you" → "Open review" → "Approve review" (Hold and Reject ask for a reason) | Independent review; nothing is sent outside the app |
+| 2:10–2:30 | Back as the requester: "Apply reviewed change" → "Confirm and apply" → **Change verified**, with the Jira date read back. The commitment's agreed deadline is unchanged | Authority, one Jira write, read-back. The promise is not moved |
 | 2:30–2:45 | A held attempt: "Held. Nothing changed in Jira.", with what is missing and who can fix it | Saying no is part of the product |
 | 2:45–3:05 | "Verify acceptance evidence" → "Record verification" → **Outcome verified**. Then the promise ledger (kept by the original date) and "How Promisory decides" | Proof, not status |
 | 3:05–3:15 | Wordmark, "Keep every commitment connected.", install link and repository | — |

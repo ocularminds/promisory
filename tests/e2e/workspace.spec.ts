@@ -160,8 +160,23 @@ test("review is independent and example execution stays held without an external
   ).toBeVisible();
   await page.getByLabel("Example actor").selectOption("jon");
   await page.getByRole("button", { name: "Approve review" }).click();
+  // The approver sees their own decision, not the button row, and who applies.
+  await expect(page.getByText("You approved this change")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Maya Chen, the accountable owner, or a site administrator applies it.",
+      { exact: false },
+    ),
+  ).toBeVisible();
   await page.getByLabel("Example actor").selectOption("maya");
   await page.getByRole("button", { name: "Apply reviewed change" }).click();
+  // Applying writes to Jira, so the exact change is confirmed first.
+  await expect(
+    page.getByText(
+      "Change MX-121 in Jira from Thu, 19 Nov 2026 to Mon, 23 Nov 2026?",
+    ),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and apply" }).click();
   await expect(
     page.getByText("Authorization unavailable.", { exact: false }),
   ).toBeVisible();
@@ -378,7 +393,11 @@ test("promise ledger states counts truthfully and Graph relations are labelled a
   await expect(ledger.getByText("Kept by the original date")).toBeVisible();
   // Fewer than five due commitments: counts, never a percentage.
   await expect(ledger.getByText(/%/)).toHaveCount(0);
-  await expect(ledger.getByText("No value stated")).toBeVisible();
+  await expect(
+    ledger.getByText("No value is stated for the commitment at risk.", {
+      exact: false,
+    }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Launch merchant onboarding", exact: true })
     .click();
@@ -474,13 +493,15 @@ test("the overview leads with the decision and the recovery dialog previews the 
   ).toBeVisible();
   await dialog.getByLabel("Proposed Jira due date").fill("2026-11-23");
   await expect(
-    dialog.getByText("Needs escalation before it can be applied"),
+    dialog.getByText("No slip budget agreed", { exact: true }),
   ).toBeVisible();
   await expect(
     dialog.getByText("+4 days later than MX-121's current date."),
   ).toBeVisible();
   await expect(
-    dialog.getByText("No slip budget is agreed for this commitment."),
+    dialog.getByText(
+      "Decionis asks for an approved exception before Jira changes.",
+    ),
   ).toBeVisible();
   await expect(dialog.getByText(/Moves past the promise date/)).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
@@ -575,7 +596,14 @@ test("the work map is an indented hierarchy that opens on the at-risk blocker", 
     page
       .getByRole("row")
       .filter({ has: page.getByRole("button", { name: /^MX-137 ·/ }) })
-      .getByText("1 commitment"),
+      .getByText("Feeds 1 at-risk promise"),
+  ).toBeVisible();
+  // The bug's own Jira target misses the promise, and the row says so.
+  await expect(
+    page
+      .getByRole("row")
+      .filter({ has: page.getByRole("button", { name: /^MX-137 ·/ }) })
+      .getByText("After the Fri, 20 Nov 2026 promise"),
   ).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
   await captureTop(page, "work-map-tree.png");
@@ -736,7 +764,9 @@ test("a prepared proposal reaches the approver's inbox and the nav counts it", a
   ).toBeVisible();
   await nav.getByRole("button", { name: /^Inbox/ }).click();
   await expect(
-    page.getByText("Review the proposed Jira date change for MX-121."),
+    page
+      .locator(".waiting-for-you")
+      .getByText("Review a Jira date change for Launch merchant onboarding"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Open review" }).first().click();
   await expect(
@@ -792,7 +822,7 @@ test("a slip budget is used cumulatively from the date the owner accepted", asyn
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Proposed Jira due date").fill("2026-11-21");
-  await expect(dialog.getByText("Inside the agreed envelope")).toBeVisible();
+  await expect(dialog.getByText("Inside the agreed slip budget")).toBeVisible();
   await expect(
     dialog.getByText(
       "MX-121 would be 2 days later than its date when the agreement was accepted (Thu, 19 Nov 2026), against a 3-day budget: 1 day left after this change.",
@@ -800,7 +830,7 @@ test("a slip budget is used cumulatively from the date the owner accepted", asyn
   ).toBeVisible();
   await dialog.getByLabel("Proposed Jira due date").fill("2026-11-23");
   await expect(
-    dialog.getByText("Needs escalation before it can be applied"),
+    dialog.getByText("Outside the agreed slip budget"),
   ).toBeVisible();
   await expect(
     dialog.getByText(
@@ -808,4 +838,174 @@ test("a slip budget is used cumulatively from the date the owner accepted", asyn
     ),
   ).toBeVisible();
   expect((await axe(page)).violations).toEqual([]);
+});
+
+test("a search never turns an at-risk project into a calm summary", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  const decision = page.locator(".decision");
+  await page.getByLabel("Search commitments").fill("zzzz");
+  await expect(decision).toContainText("Launch merchant onboarding is at risk");
+  await expect(page.getByText("No known risk", { exact: false })).toHaveCount(
+    0,
+  );
+  const note = page.locator(".filter-note");
+  await expect(note).toContainText(
+    "1 at-risk commitment is hidden by your search or filter.",
+  );
+  await note.getByRole("button", { name: "Clear search and filter" }).click();
+  await expect(page.getByLabel("Search commitments")).toHaveValue("");
+  await expect(note).toHaveCount(0);
+});
+
+test("the summary and the row follow a proposal through review", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  const decision = page.locator(".decision");
+  await decision
+    .getByRole("button", { name: "Compare recovery options" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  // The same date is caught while choosing, before anything is submitted.
+  await dialog.getByLabel("Proposed Jira due date").fill("2026-11-19");
+  await expect(
+    dialog.getByText(
+      "Choose a date different from MX-121's current Jira date (Thu, 19 Nov 2026).",
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByLabel("Proposed Jira due date")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(
+    dialog.getByRole("button", { name: "Prepare exact proposal" }),
+  ).toBeDisabled();
+  await dialog.getByLabel("Proposed Jira due date").fill("2026-11-21");
+  await dialog.getByRole("button", { name: "Prepare exact proposal" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.locator(".detail").getByLabel("Close commitment detail").click();
+  await expect(decision).toContainText("Recovery in progress");
+  await expect(decision).toContainText("is waiting for Jon Bell to review");
+  await expect(
+    decision.getByRole("button", { name: "View in Reviews" }),
+  ).toBeVisible();
+  await expect(page.locator(".flight-note")).toHaveText(
+    "Change waiting for review",
+  );
+  // The approver is addressed directly, and the request is a task, not a notice.
+  await page.getByLabel("Example actor").selectOption("jon");
+  await expect(decision).toContainText("Your review is needed");
+  await page
+    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("button", { name: "Inbox" })
+    .click();
+  const waiting = page.locator(".waiting-for-you");
+  await expect(waiting).toContainText(
+    "Review a Jira date change for Launch merchant onboarding",
+  );
+  await waiting.getByRole("button", { name: "Open review" }).click();
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
+  expect((await axe(page)).violations).toEqual([]);
+});
+
+test("holding a change needs a reason the preparer can read", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  await page
+    .locator(".decision")
+    .getByRole("button", { name: "Compare recovery options" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Proposed Jira due date").fill("2026-11-21");
+  await dialog.getByRole("button", { name: "Prepare exact proposal" }).click();
+  await page.getByLabel("Example actor").selectOption("jon");
+  await page
+    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("button", { name: "Reviews" })
+    .click();
+  await page.getByRole("button", { name: "Hold", exact: true }).click();
+  const reason = page.getByLabel("Why are you holding this change?");
+  await expect(reason).toBeFocused();
+  await page.getByRole("button", { name: "Record hold" }).click();
+  // Nothing is recorded without a reason.
+  await expect(page.getByText("You held this change")).toHaveCount(0);
+  await reason.fill("MX-137 needs a fix date before MX-121 moves.");
+  await page.getByRole("button", { name: "Record hold" }).click();
+  await expect(page.getByText("You held this change")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Change decision" }),
+  ).toBeVisible();
+  await page.getByLabel("Example actor").selectOption("maya");
+  const card = page.locator(".review-card");
+  await expect(card.getByText("Held by reviewer")).toBeVisible();
+  await expect(card).toContainText(
+    "“MX-137 needs a fix date before MX-121 moves.”",
+  );
+  await expect(
+    page.getByRole("button", { name: "Apply reviewed change" }),
+  ).toBeDisabled();
+  expect((await axe(page)).violations).toEqual([]);
+});
+
+test("a verified commitment is read-only, with no recovery offered", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example&commitment=PM-104");
+  const detail = page.locator(".detail");
+  await expect(detail.getByText("Delivered on time")).toBeVisible();
+  await expect(detail.locator(".badge", { hasText: "On track" })).toHaveCount(
+    0,
+  );
+  await expect(
+    detail.getByRole("button", { name: "Compare recovery options" }),
+  ).toHaveCount(0);
+  await expect(
+    detail.getByRole("button", { name: "Review verification" }),
+  ).toBeVisible();
+});
+
+test("a guessable page name opens that page", async ({ page }) => {
+  await page.goto("/?mode=example&page=workmap");
+  await expect(
+    page.getByRole("heading", { name: "Work map", exact: true }),
+  ).toBeVisible();
+});
+
+test("an approver jumps to the review waiting for them and moves between reviews with J and K", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  for (const date of ["2026-11-21", "2026-11-22"]) {
+    await page
+      .locator(".decision, .detail")
+      .getByRole("button", { name: "Compare recovery options" })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Proposed Jira due date").fill(date);
+    await dialog
+      .getByRole("button", { name: "Prepare exact proposal" })
+      .click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.getByLabel("Example actor").selectOption("jon");
+  await page
+    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("button", { name: "Reviews" })
+    .click();
+  const cards = page.locator(".review-card");
+  await expect(page.locator(".review-shortcuts")).toContainText(
+    "waiting for your review",
+  );
+  await page
+    .getByRole("button", { name: "Go to the one expiring first" })
+    .click();
+  await expect(cards.first()).toBeFocused();
+  await page.keyboard.press("j");
+  await expect(cards.nth(1)).toBeFocused();
+  await page.keyboard.press("k");
+  await expect(cards.first()).toBeFocused();
 });
