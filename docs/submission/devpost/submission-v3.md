@@ -12,7 +12,7 @@ v3 is written for the build that includes PRs #14 (workspace critique fixes) and
 - explains held changes;
 - shows slip-budget usage.
 
-The video and gallery show the 3 December build. Update the **judge** build only. The Marketplace profile stays at the reviewed 4.3.0 while its listing is in review. Paste v3 only after the judge build is updated and its version is confirmed. Then recapture the gallery (§3).
+The video and gallery show the 3 December build. Paste v3 only after the judge build is updated and its version is confirmed. Then recapture the gallery (§3).
 
 ## 1. Tagline
 

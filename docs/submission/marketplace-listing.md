@@ -2,12 +2,7 @@
 
 Updated 18 December 2026.
 
-**Status.** App 261938314, *Promisory for Jira*, partner Decionis Inc.
-- The November build, version **4.3.0**, has **passed Atlassian's technical review** (owner, 18 December).
-- The **listing is still in review** on ticket [ECOHELP-188076](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-188076). The earlier submission was [ECOHELP-186301](https://ecosystem.atlassian.net/browse/ECOHELP-186301).
-- Publication is manual. The Privacy & Security answers were submitted on 3 December (§8).
-
-**Describe the reviewed build.** Everything in this listing must match version 4.3.0, the build Atlassian reviewed. That build already has the per-change slip check. It does **not** have the 18 December changes (PRs #14 and #16: renamed views, review requests in the inbox, cumulative slip budgets). Do not deploy the Marketplace profile, or describe those changes here, while the listing is in review. They belong to the next version.
+**Status.** App 261938314, *Promisory for Jira*, partner Decionis Inc. Version **4.3.0** has passed Atlassian’s technical review; the listing is in review on ticket [ECOHELP-188076](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-188076). The earlier submission was [ECOHELP-186301](https://ecosystem.atlassian.net/browse/ECOHELP-186301). Publication is manual. The Privacy & Security answers were submitted on 3 December (§8).
 
 **How to change the listing.** The listing editor is locked while approval is pending. Rows marked **CHANGE** differ from the submitted listing. Send them to Atlassian through the review ticket, as was done for the 17 November media update. That is an owner action. Character counts in brackets were measured.
 
@@ -33,7 +28,7 @@ The rules forbid the words *Atlassian, plugin, beta, add-on* and *app* in the na
 
 ## 2. Highlights (exactly three)
 
-The media is the 17 November installed-app set: `inbox-live`, `governed-recovery-live` and `outcome-live`, with 580×330 previews ([media package](assets/ui-retake-2026-11-17)). It matches the reviewed build, so keep it. Recapture only when submitting the next version. Do not include edited Atlassian logos, other vendors' apps, real names or the "Dev" badge.
+The current media is the 17 November installed-app set: `inbox-live`, `governed-recovery-live` and `outcome-live`, with 580×330 previews ([media package](assets/ui-retake-2026-11-17)). PRs #14 and #16 were deployed on 18 December and rename headings and filters, so recapture all three from the updated build. Do not include edited Atlassian logos, other vendors' apps, real names or the "Dev" badge.
 
 ### Highlight 1: Spot risk the moment work changes
 
@@ -46,7 +41,7 @@ The media is the 17 November installed-app set: `inbox-live`, `governed-recovery
 The submitted text promised that "small, reviewed date changes inside an agreed slip budget are authorized and applied to Jira". A customer cannot get that today. Replace it with:
 
 - **Title**: `Recover with an independent review` [34]
-- **Summary**: `Compare repair, scope and renegotiation options. Every Jira date change needs an independent reviewer, is checked against any agreed slip budget, and the original promise stays on record.` [187]
+- **Summary**: `Compare repair, scope and renegotiation options. Every Jira date change needs an independent reviewer, slip budgets show what is used and left, and the original promise stays on record.` [185]
 - **Caption**: `On our test site, a reviewed date change is authorized, applied and read back from Jira. Elsewhere it is held, with the reason, until governed execution is set up.` [163]
 
 ### Highlight 3: Prove delivery, not just status
@@ -62,7 +57,7 @@ The submitted text promised that "small, reviewed date changes inside an agreed 
 | H1 | Jira issue panel on the bug | `From the engineer's bug: the commitment it blocks, the path to it and who to coordinate with.` [93] |
 | H1 | Rovo turning a PRD into candidates | `Ask the Promisory agent in Rovo to turn a PRD into candidate commitments, each cited to the exact section. People confirm the owner and date.` [141] |
 | H1 | Work map with the typed path | `Your real Jira hierarchy: stories, tasks and bugs stay peers, and blocking links are shown as dependencies, not invented parents.` [129] |
-| H2 | Recovery comparison with the slip check | `Repair the blocker, reduce scope or renegotiate the promise. The slip check shows whether a date change fits the agreed budget.` [127] |
+| H2 | Recovery comparison with the slip check | `Repair the blocker, reduce scope or renegotiate the promise. The slip check shows how much of the agreed budget a date change uses.` [130] |
 | H3 | Promise ledger | `Project-level reliability against original dates, notice before a slip and the stated value at risk. No individual rankings.` [124] |
 | H3 | Confluence macro on the PRD | `The PRD shows which commitments rely on it and whether the latest edit still applies to the release-readiness review.` [117] |
 
@@ -77,7 +72,7 @@ For software teams that promise outcomes to customers, launches and other teams,
 • Works with your configured Jira hierarchy; initiatives without native levels appear as labelled planning links
 • Versioned PRD requirements: an edit to the relevant section flags the affected commitments and readiness reviews
 • Rovo agent and read-only MCP tools that explain and draft, but cannot approve or apply
-• Independent review for every Jira date change, checked against any agreed slip budget
+• Independent review for every Jira date change, with slip budgets measured from the agreed date
 • Leaders see promises kept by the original date and how early customers were warned, per project, never per person
 • Every view, answer and export rechecks the user's current access; Teamwork Graph context stays inside Atlassian
 
@@ -85,7 +80,7 @@ Documentation: https://github.com/ocularminds/promisory#readme
 Support: https://decionis.com/contact
 ```
 
-Measured at **973 characters**. Changes from the submitted text:
+Measured at **982 characters**. Changes from the submitted text:
 - Governed apply is no longer listed as a feature.
 - A line for the buyer (leadership reliability) is added.
 - The draft URL placeholders are replaced with the published README and contact page. Confirm that these match the documentation and support URLs already saved in the listing.
@@ -115,7 +110,7 @@ Search terms to work into copy (the form has no keyword field): commitments, del
 
 | Field | Value |
 |---|---|
-| "What's new" for the **next** version (not 4.3.0) | `Review requests in the approver's inbox, slip budgets measured from the agreed date with used and remaining days, clearer held results that name what is missing, and a sortable, linkable commitment list.` [203]. Describes PRs #14 and #16. Use it only when that build is submitted as a new version, after this listing is approved. |
+| "What's new" for the next version · **CHANGE** | `Review requests in the approver's inbox, slip budgets measured from the agreed date with used and remaining days, clearer held results that name what is missing, and a sortable, linkable commitment list.` [203]. Describes PRs #14 and #16. Use it when that build is the version under review or the next version. |
 | Customer terms | <https://decionis.com/terms> (submitted; not the standard agreement) |
 | Privacy statement | <https://decionis.com/privacy> |
 | Support | support@decionis.com · <https://decionis.com/contact> |
@@ -147,7 +142,7 @@ Search terms to work into copy (the form has no keyword field): commitments, del
 
 | Host | Data sent | Why |
 |---|---|---|
-| `https://promise.decionis.com` (Marketplace profile; [ADR 0021](../decisions/0021-production-origin-and-journal-retention.md)). It currently serves only the bound test installation. | Installation, cloud and principal identifiers; operation and proposal hashes; idempotency key; Jira issue ID; the issue's last-updated timestamp; the current and requested due dates; and, when a budget exists, the server-computed within-budget flag and budget days. The next version sends the same fields. No issue text, page content or Teamwork Graph data | Request institutional authorization and perform one enforced, allowlisted Jira due-date change, then reconcile its result |
+| `https://promise.decionis.com` (Marketplace profile; [ADR 0021](../decisions/0021-production-origin-and-journal-retention.md)). It currently serves only the bound test installation. | Installation, cloud and principal identifiers; operation and proposal hashes; idempotency key; Jira issue ID; the issue's last-updated timestamp; the current and requested due dates; and, when a budget exists, the server-computed within-budget flag and budget days. No issue text, page content or Teamwork Graph data | Request institutional authorization and perform one enforced, allowlisted Jira due-date change, then reconcile its result |
 
 ---
 
@@ -198,6 +193,6 @@ To see a successful governed change, use our dedicated test site; we will invite
 - [x] Pricing bands entered; licensing enabled only in the Marketplace profile
 - [x] Listing submitted; review ticket ECOHELP-188076 recorded
 - [x] Technical review of version 4.3.0 passed
-- [ ] **Send the CHANGE rows (summary, Highlight 2, More details) through the review ticket.** They are text-only and describe version 4.3.0
-- [ ] Next version, after approval: deploy the Marketplace profile with PRs #14 and #16, recapture the highlights and use the new "What's new"
+- [ ] **Send the CHANGE rows (summary, Highlight 2, More details) through the review ticket**
+- [ ] Recapture the highlights from the 18 December build and use the new "What's new"
 - [ ] Before any claim that in-budget changes proceed without escalation: approve and publish the slip-budget policy and provision the customer executor
