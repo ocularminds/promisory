@@ -1,4 +1,15 @@
 @import "@promisory/design-system/brand/tokens.css";
+/* Brand type scale (docs/product/02-brand-and-ux-system.md §4). */
+:root {
+  --text-display: 44px;
+  --text-h1: 30px;
+  --text-h2: 22px;
+  --text-h3: 17px;
+  --text-body: 15px;
+  --text-ui: 14px;
+  --text-label: 12px;
+  --text-micro: 11px;
+}
 * {
   box-sizing: border-box;
 }
@@ -74,21 +85,22 @@ h1,
 h2,
 h3 {
   font-family: var(--font-heading);
+  text-wrap: balance;
 }
 h1 {
-  font-size: 30px;
+  font-size: var(--text-h1);
   line-height: 1.25;
   letter-spacing: -0.8px;
   margin-bottom: 12px;
 }
 h2 {
-  font-size: 21px;
+  font-size: var(--text-h2);
   line-height: 1.4;
   letter-spacing: -0.3px;
   margin-bottom: 16px;
 }
 h3 {
-  font-size: 16px;
+  font-size: var(--text-h3);
   line-height: 1.5;
   margin-bottom: 8px;
 }
@@ -98,7 +110,7 @@ p {
 }
 small {
   display: block;
-  font-size: 12px;
+  font-size: var(--text-label);
   font-weight: 400;
   color: var(--text-secondary);
   line-height: 1.6;
@@ -128,7 +140,7 @@ textarea {
   min-height: 44px;
   padding: 10px 12px;
   max-width: 100%;
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 input[type="checkbox"] {
   width: 18px;
@@ -165,7 +177,7 @@ summary {
   color: var(--text-secondary);
 }
 .footnote {
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 1.65;
   margin-top: 18px;
 }
@@ -177,11 +189,11 @@ summary {
 }
 .mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
 .eyebrow {
-  font: 600 11px/1.5 var(--font-body);
+  font: 600 var(--text-label) / 1.5 var(--font-body);
   letter-spacing: 1.7px;
   color: var(--text-secondary);
   margin: 0 0 12px;
@@ -207,14 +219,6 @@ summary {
   height: auto;
   margin: 0 12px 45px;
 }
-.workspace-label {
-  font-size: 10px;
-  letter-spacing: 1.8px;
-  color: var(--text-secondary);
-  font-weight: 700;
-  padding: 0 14px;
-  margin-bottom: 16px;
-}
 .sidebar nav {
   display: flex;
   flex-direction: column;
@@ -232,12 +236,8 @@ summary {
   padding: 11px 13px;
   font-weight: 500;
 }
-.nav-item > span:first-child {
-  width: 20px;
-  font-size: 20px;
-  line-height: 20px;
-  color: inherit;
-  text-align: center;
+.nav-item > .state-icon {
+  flex: none;
 }
 .nav-item.active {
   background: var(--subtle);
@@ -246,7 +246,7 @@ summary {
   border-color: var(--border);
 }
 .nav-count {
-  font-size: 11px;
+  font-size: var(--text-label);
   border-radius: 12px;
   padding: 1px 7px;
   background: var(--surface);
@@ -255,20 +255,17 @@ summary {
 }
 .sidebar-foot {
   border-top: 1px solid var(--border);
-  padding: 22px 10px 0;
+  padding: 18px 10px 0;
   margin-top: auto;
-  display: flex;
-  gap: 10px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--text-label);
+}
+.sidebar-foot b {
+  color: var(--ink);
 }
 .sidebar-foot p {
   margin: 6px 0 0;
-  font-size: 10px;
-}
-.small-mark {
-  font-size: 26px;
-  color: var(--primary);
+  font-size: var(--text-label);
 }
 .workspace-main {
   flex: 1;
@@ -292,7 +289,7 @@ summary {
   gap: 14px;
 }
 .project-picker label {
-  font-size: 12px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
 }
 .project-picker select {
@@ -308,14 +305,14 @@ summary {
 }
 .topbar-actions > button {
   border-color: transparent;
-  font-size: 12px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
 }
 .current-user {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 .avatar {
@@ -326,7 +323,7 @@ summary {
   color: var(--ink);
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--text-micro);
   font-weight: 600;
   border: 1px solid var(--border);
 }
@@ -335,7 +332,7 @@ summary {
   border-bottom: 1px solid var(--border);
   padding: 10px 32px;
   color: var(--link);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.6;
   display: flex;
   align-items: center;
@@ -349,7 +346,7 @@ summary {
   white-space: nowrap;
 }
 .example-banner select {
-  font-size: 11px;
+  font-size: var(--text-label);
   min-height: 36px;
   padding: 5px 8px;
   border-color: var(--border-strong);
@@ -380,7 +377,7 @@ summary {
   margin-top: 24px;
 }
 .heading-actions button {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .role-tabs {
   display: inline-flex;
@@ -393,7 +390,7 @@ summary {
 }
 .role-tabs button {
   border: 0;
-  font-size: 12px;
+  font-size: var(--text-label);
   min-height: 38px;
   padding: 8px 22px;
   font-weight: 500;
@@ -417,7 +414,7 @@ summary {
   padding: 20px 24px;
 }
 .metric > span {
-  font-size: 12px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
 }
 .metric > strong {
@@ -427,7 +424,7 @@ summary {
   letter-spacing: -1.2px;
 }
 .metric small {
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .card {
   background: var(--surface);
@@ -449,7 +446,7 @@ summary {
   margin: 0;
 }
 .section-heading p {
-  font-size: 12px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
   margin: 5px 0 0;
 }
@@ -457,11 +454,11 @@ summary {
   margin: 0;
 }
 .section-heading button {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .count-text {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .filters {
   display: flex;
@@ -486,7 +483,7 @@ summary {
   flex: 1;
   width: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .search button {
   padding: 5px 10px;
@@ -494,7 +491,7 @@ summary {
   background: transparent;
 }
 .filters select {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .table-scroll {
   max-width: 100%;
@@ -507,7 +504,7 @@ table {
   text-align: left;
 }
 th {
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
   font-weight: 600;
   padding: 14px 12px;
@@ -517,14 +514,14 @@ th {
 td {
   padding: 18px 12px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--text-label);
   vertical-align: middle;
 }
 td:first-child {
   min-width: 215px;
 }
 td small {
-  font-size: 11px;
+  font-size: var(--text-label);
   margin-top: 4px;
 }
 .selected-row {
@@ -545,10 +542,10 @@ td small {
 }
 .title-link {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .badge {
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 20px;
   display: inline-flex;
   align-items: center;
@@ -558,11 +555,8 @@ td small {
   font-weight: 600;
   white-space: nowrap;
 }
-.badge > span[aria-hidden] {
-  width: 14px;
+.badge > .state-icon {
   flex: none;
-  text-align: center;
-  font-size: 12px;
 }
 .badge > span:last-child {
   min-width: 0;
@@ -584,6 +578,10 @@ td small {
   color: var(--unknown);
   background: var(--unknown-surface);
 }
+.badge.info {
+  color: var(--info);
+  background: var(--subtle);
+}
 .overview-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -596,11 +594,17 @@ td small {
   align-self: start;
 }
 .overview-grid.with-detail .commitments td:nth-child(2),
-.overview-grid.with-detail .commitments th:nth-child(2) {
+.overview-grid.with-detail .commitments th:nth-child(2),
+.overview-grid.with-detail .commitments td:nth-child(4),
+.overview-grid.with-detail .commitments th:nth-child(4) {
   display: none;
 }
+.commitments td:nth-child(4) {
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+}
 .detail h2 {
-  font-size: 22px;
+  font-size: var(--text-h2);
 }
 .detail-badges {
   display: flex;
@@ -612,13 +616,13 @@ dl {
   margin: 18px 0 24px;
 }
 dt {
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
   margin: 14px 0 5px;
 }
 dd {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.6;
 }
 .installation-binding code {
@@ -628,7 +632,7 @@ dd {
   padding-left: 20px;
   line-height: 1.7;
   margin: 12px 0 24px;
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .reason-list li {
   padding: 5px 0;
@@ -646,7 +650,7 @@ dd {
 }
 .button-row button {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .icon-button {
   border: 0;
@@ -656,18 +660,30 @@ dd {
   font-size: 22px;
 }
 .context-note {
-  display: flex;
-  gap: 12px;
   color: var(--text-secondary);
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--text-ui);
 }
-.context-note > span {
-  font-size: 19px;
-  line-height: 1.3;
+.context-note summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 600;
+  padding: 8px 0;
 }
-.context-note p {
+.context-note dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 20px;
+  max-width: 880px;
+  margin: 8px 0 0;
+}
+.context-note dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.context-note dd {
   margin: 0;
+  line-height: 1.55;
 }
 .two-columns {
   display: grid;
@@ -683,16 +699,15 @@ dd {
 .planning-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--primary);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   padding: 22px;
 }
 .planning-card p:not(.eyebrow) {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .relationship {
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--link);
   padding: 5px 8px;
   background: var(--subtle);
@@ -708,16 +723,33 @@ dd {
 .phase-rail button {
   text-align: left;
   border-color: var(--border);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.6;
   padding: 12px;
   display: flex;
   gap: 10px;
   font-weight: 500;
 }
-.phase-rail button > span {
-  font-family: var(--font-mono);
-  color: var(--text-secondary);
+.phase-rail button {
+  justify-content: space-between;
+  align-items: center;
+}
+.phase-count {
+  flex: none;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--unknown-surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.phase-rail .selected .phase-count {
+  background: var(--surface);
+  color: var(--link);
+}
+.phase-picker {
+  display: none;
 }
 .phase-rail .selected {
   border-color: var(--primary);
@@ -733,16 +765,18 @@ dd {
 .artifact {
   display: flex;
   gap: 18px;
-  padding: 18px;
-  background: var(--canvas);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.artifact:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 .artifact h3 {
   margin-top: 5px;
 }
 .artifact p {
-  font-size: 12px;
+  font-size: var(--text-label);
   margin: 6px 0 0;
 }
 .source-icon {
@@ -765,12 +799,12 @@ dd {
 .requirement p,
 .gate p,
 .impact-card p {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .gate pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: var(--text-micro);
 }
 .work-chips {
   display: flex;
@@ -780,7 +814,7 @@ dd {
 }
 .work-chips button,
 .work-chips > span {
-  font-size: 11px;
+  font-size: var(--text-label);
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -791,7 +825,7 @@ dd {
   font-weight: 400;
 }
 .condition-row b {
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .example-controls {
   padding: 16px 22px;
@@ -801,10 +835,10 @@ dd {
   display: flex;
   gap: 24px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .example-controls button {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .edge-list {
   list-style: none;
@@ -818,7 +852,7 @@ dd {
   flex-wrap: wrap;
   padding: 16px 0;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .edge-list small {
   flex: 1 0 100%;
@@ -859,7 +893,7 @@ dd {
   border-radius: 8px;
 }
 .review-actions p {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .evidence-row {
   padding: 18px 0;
@@ -868,7 +902,7 @@ dd {
   align-items: flex-start;
   gap: 16px;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .evidence-row > div {
   min-width: 0;
@@ -887,12 +921,12 @@ dd {
   gap: 18px;
   border-top: 1px solid var(--border);
   padding: 18px 0;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .capability p {
   margin: 5px 0 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .inbox-item {
   display: flex;
@@ -906,18 +940,18 @@ dd {
 }
 .inbox-item p {
   margin: 2px 0;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .inbox-item > button {
   flex: none;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .callout {
   padding: 16px;
   border-radius: 8px;
   background: var(--subtle);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--text-label);
   margin: 18px 0;
 }
 .callout p {
@@ -925,7 +959,7 @@ dd {
 }
 .callout button {
   margin: 8px 4px 0 0;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .status-message:empty {
   display: none;
@@ -937,7 +971,7 @@ dd {
   border-radius: 8px;
   border: 1px solid var(--border);
   margin-bottom: 22px;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.6;
 }
 .error-summary {
@@ -948,7 +982,7 @@ dd {
   color: var(--danger);
   margin: 0 0 20px;
   white-space: pre-wrap;
-  font-size: 13px;
+  font-size: var(--text-ui);
   overflow-wrap: anywhere;
 }
 .error-summary p {
@@ -958,7 +992,7 @@ dd {
 }
 .coverage-note {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--text-label);
   margin: 22px 0 0;
 }
 .coverage-note ul {
@@ -971,7 +1005,7 @@ dd {
   padding: 20px 32px;
   color: var(--text-secondary);
   border-top: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 .mobile-commitment-meta {
   display: none;
@@ -983,21 +1017,20 @@ dd {
   margin: auto;
 }
 .empty-symbol {
-  font-size: 34px;
   color: var(--text-secondary);
   display: block;
   margin-bottom: 16px;
 }
 .empty-state h3 {
-  font-size: 18px;
+  font-size: var(--text-h3);
 }
 .empty-state p {
-  font-size: 13px;
+  font-size: var(--text-ui);
   color: var(--text-secondary);
 }
 .timeline {
   padding-left: 20px;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .timeline li {
   padding: 12px 0;
@@ -1026,7 +1059,7 @@ dd {
   margin: 0;
 }
 .modal .muted {
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .form-grid {
   display: grid;
@@ -1044,7 +1077,7 @@ dd {
 .field > .label-row > label {
   display: block;
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--text-label);
   margin-bottom: 7px;
 }
 .field input:not([type="checkbox"]),
@@ -1060,7 +1093,7 @@ dd {
   align-items: center;
   min-height: 44px;
   padding: 8px 0;
-  font-size: 13px;
+  font-size: var(--text-ui);
   line-height: 1.5;
 }
 .choice-list {
@@ -1072,7 +1105,7 @@ dd {
   gap: 12px;
   align-items: center;
   padding: 12px 0;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .form-actions {
   display: flex;
@@ -1083,7 +1116,7 @@ dd {
   margin-top: 20px;
 }
 .form-actions button {
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .option-cards {
   display: grid;
@@ -1096,10 +1129,10 @@ dd {
   background: var(--canvas);
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .option-cards p {
-  font-size: 11px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
   margin: 8px 0 0;
 }
@@ -1129,14 +1162,14 @@ dd {
   max-width: 70%;
 }
 .welcome h1 {
-  font-size: 42px;
+  font-size: var(--text-display);
   line-height: 1.2;
   max-width: 590px;
   letter-spacing: -1.4px;
 }
 .welcome > p:not(.eyebrow) {
   max-width: 590px;
-  font-size: 16px;
+  font-size: var(--text-body);
   color: var(--text-secondary);
 }
 .welcome-actions {
@@ -1150,7 +1183,7 @@ dd {
   border: 1px solid var(--border);
   padding: 20px;
   line-height: 1.7;
-  font-size: 13px;
+  font-size: var(--text-ui);
   margin-bottom: 24px;
 }
 @media (min-width: 1450px) {
@@ -1177,7 +1210,9 @@ dd {
     grid-template-columns: 1fr;
   }
   .overview-grid.with-detail .commitments td:nth-child(2),
-  .overview-grid.with-detail .commitments th:nth-child(2) {
+  .overview-grid.with-detail .commitments th:nth-child(2),
+  .overview-grid.with-detail .commitments td:nth-child(4),
+  .overview-grid.with-detail .commitments th:nth-child(4) {
     display: table-cell;
   }
   .detail {
@@ -1211,7 +1246,7 @@ dd {
     width: 146px;
   }
   .nav-item {
-    font-size: 12px;
+    font-size: var(--text-label);
   }
   .topbar {
     padding: 14px 20px;
@@ -1243,7 +1278,7 @@ dd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .metric small {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .review-actions {
     grid-template-columns: 1fr;
@@ -1281,7 +1316,6 @@ dd {
     width: 144px;
     margin: 0 0 16px;
   }
-  .workspace-label,
   .sidebar-foot {
     display: none;
   }
@@ -1298,7 +1332,7 @@ dd {
     display: flex;
   }
   .nav-item {
-    font-size: 14px;
+    font-size: var(--text-ui);
     min-height: 44px;
     padding: 9px 12px;
   }
@@ -1317,7 +1351,7 @@ dd {
   }
   .project-picker select {
     width: 100%;
-    font-size: 12px;
+    font-size: var(--text-label);
     max-width: 100%;
     padding-left: 8px;
   }
@@ -1331,7 +1365,7 @@ dd {
   }
   .example-banner {
     padding: 10px 16px;
-    font-size: 10px;
+    font-size: var(--text-label);
     gap: 8px;
   }
   .example-banner label {
@@ -1344,18 +1378,12 @@ dd {
   .content {
     padding: 22px 16px;
   }
-  h1 {
-    font-size: 27px;
-  }
-  h2 {
-    font-size: 19px;
-  }
   .page-heading {
     margin-top: 4px;
     margin-bottom: 22px;
   }
   .page-heading .muted {
-    font-size: 13px;
+    font-size: var(--text-ui);
   }
   .heading-actions {
     gap: 8px;
@@ -1372,7 +1400,7 @@ dd {
   .role-tabs button {
     flex: 1;
     padding: 8px;
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .metrics {
     gap: 10px;
@@ -1382,13 +1410,13 @@ dd {
     padding: 16px;
   }
   .metric > span {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .metric > strong {
-    font-size: 32px;
+    font-size: var(--text-h1);
   }
   .metric small {
-    font-size: 10px;
+    font-size: var(--text-label);
   }
   .card {
     padding: 18px;
@@ -1436,25 +1464,29 @@ dd {
     display: grid;
     gap: 5px;
     margin: 9px 0;
-    font-size: 11px;
+    font-size: var(--text-label);
     color: var(--text-secondary);
     overflow-wrap: anywhere;
   }
   .commitments td:nth-child(3),
-  .commitments th:nth-child(3) {
+  .commitments th:nth-child(3),
+  .commitments td:nth-child(4),
+  .commitments th:nth-child(4),
+  .overview-grid.with-detail .commitments td:nth-child(4),
+  .overview-grid.with-detail .commitments th:nth-child(4) {
     display: none;
   }
   .badge {
-    font-size: 10px;
     padding: 3px 7px;
   }
   .phase-rail {
-    gap: 6px;
+    display: none;
   }
-  .phase-rail button {
-    font-size: 10px;
-    padding: 10px;
+  .phase-picker {
+    display: grid;
     gap: 6px;
+    margin-bottom: 20px;
+    font-weight: 600;
   }
   .planning-grid {
     grid-template-columns: 1fr;
@@ -1475,10 +1507,10 @@ dd {
     align-items: flex-start;
   }
   .section-heading .muted {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .section-heading button {
-    font-size: 11px;
+    font-size: var(--text-label);
     padding: 8px 10px;
   }
   .example-controls {
@@ -1493,7 +1525,7 @@ dd {
     padding: 16px;
   }
   .change-diff strong {
-    font-size: 16px;
+    font-size: var(--text-h3);
   }
   .change-diff > span {
     font-size: 20px;
@@ -1513,7 +1545,7 @@ dd {
     gap: 10px;
   }
   .capability p {
-    font-size: 11px;
+    font-size: var(--text-label);
   }
   .evidence-row {
     flex-wrap: wrap;
@@ -1521,7 +1553,7 @@ dd {
   .workspace-footer {
     padding: 18px 16px;
     display: block;
-    font-size: 10px;
+    font-size: var(--text-label);
   }
   .workspace-footer span {
     display: block;
@@ -1552,13 +1584,13 @@ dd {
     padding: 28px 22px;
   }
   .welcome h1 {
-    font-size: 34px;
+    font-size: var(--text-h1);
   }
   .welcome img {
     margin-bottom: 36px;
   }
   .welcome > p:not(.eyebrow) {
-    font-size: 14px;
+    font-size: var(--text-ui);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1577,7 +1609,7 @@ dd {
   margin: 0 auto;
 }
 .embedded-view h1 {
-  font-size: 24px;
+  font-size: var(--text-h2);
 }
 .embedded-view > .card {
   margin: 16px 0;
@@ -1605,8 +1637,9 @@ dd {
   gap: 12px;
 }
 .change-list li {
-  border-left: 3px solid var(--info);
-  padding-left: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
 }
 .change-list p {
   margin: 4px 0;
@@ -1622,7 +1655,7 @@ dd {
   gap: 4px;
 }
 .ledger-grid strong {
-  font-size: 22px;
+  font-size: var(--text-h2);
   line-height: 30px;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -1634,11 +1667,15 @@ dd {
   gap: 24px;
   align-items: center;
   justify-content: space-between;
-  border-left: 4px solid var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
   margin-bottom: 16px;
 }
 .decision.calm {
-  border-left-color: var(--success);
+  border-color: var(--border);
+  background: var(--surface);
+}
+.decision-main > .badge {
+  margin-bottom: 10px;
 }
 .decision h2 {
   margin: 4px 0 8px;
@@ -1669,7 +1706,7 @@ dd {
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 .ledger-grid strong.empty {
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 23px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -1680,13 +1717,13 @@ dd {
 .ledger-method summary {
   cursor: pointer;
   color: var(--link);
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 .ledger-method ul {
   margin: 8px 0 0;
   padding-left: 18px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--text-ui);
 }
 
 /* Recovery options as a real radio group */
@@ -1698,7 +1735,7 @@ fieldset.option-cards {
 fieldset.option-cards legend {
   padding: 0;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-ui);
   margin-bottom: 8px;
 }
 .option-card {
@@ -1730,7 +1767,7 @@ fieldset.option-cards legend {
 }
 .option-card span {
   grid-column: 2;
-  font-size: 13px;
+  font-size: var(--text-ui);
   color: var(--text-secondary);
 }
 .option-card:has(input:checked) {
@@ -1756,7 +1793,7 @@ fieldset.option-cards legend {
 .evidence-id summary {
   cursor: pointer;
   color: var(--link);
-  font-size: 12px;
+  font-size: var(--text-label);
 }
 .detail h2:focus {
   outline: none;
@@ -1779,6 +1816,10 @@ fieldset.option-cards legend {
     border-radius: 0;
     overflow-y: auto;
     max-height: none;
+    /* Grid alignment would otherwise size this fixed overlay to its content,
+       pushing the actions below the screen with nothing to scroll. */
+    align-self: stretch;
+    justify-self: stretch;
   }
 }
 
@@ -1805,7 +1846,7 @@ fieldset.option-cards legend {
 .more-actions summary {
   cursor: pointer;
   color: var(--link);
-  font-size: 13px;
+  font-size: var(--text-ui);
   padding: 8px 0;
 }
 .more-actions .quiet-danger {
@@ -1816,7 +1857,7 @@ fieldset.option-cards legend {
   background: var(--surface);
 }
 .required-legend {
-  font-size: 12px;
+  font-size: var(--text-label);
   color: var(--text-secondary);
   margin: 0 0 4px;
 }
@@ -1827,7 +1868,7 @@ h3.form-section {
   margin: 20px 0 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 15px;
+  font-size: var(--text-body);
 }
 .digest-status {
   color: var(--text-secondary);
@@ -1867,11 +1908,11 @@ h3.form-section {
 }
 
 .candidate-evidence {
-  font-size: 13px;
+  font-size: var(--text-ui);
   padding: 10px 12px;
-  border-left: 3px solid var(--info);
+  border: 1px solid var(--border);
   background: var(--subtle);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .label-row {
@@ -1880,6 +1921,349 @@ h3.form-section {
   align-items: baseline;
 }
 .label-row .required-mark {
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 1;
+}
+
+/* Page context line above each page title (project · key). */
+.page-context {
+  margin: 0 0 6px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.ref {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+time,
+.read-at,
+.count-text,
+td small {
+  font-variant-numeric: tabular-nums;
+}
+.read-at {
+  font-size: var(--text-label);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.perspective {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.perspective > span {
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.perspective .role-tabs {
+  margin-bottom: 0;
+}
+.role-tabs button {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* Errors placed next to the control that raised them. */
+.inline-error,
+.field-error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--danger);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.inline-error .state-icon,
+.field-error .state-icon {
+  flex: none;
+  margin-top: 3px;
+}
+.field-error {
+  margin: 2px 0 6px;
+}
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.error-summary ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  white-space: normal;
+}
+.error-summary li + li {
+  margin-top: 4px;
+}
+.error-summary a {
+  color: var(--danger);
+  font-weight: 600;
+}
+.discard-confirm {
+  border: 1px solid var(--warning);
+  background: var(--warning-surface);
+  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  margin: 0 0 16px;
+}
+.discard-confirm p {
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+/* Commitment detail */
+.last-change {
+  font-size: var(--text-label);
+  color: var(--text-secondary);
+  margin: -4px 0 12px;
+}
+.last-change b {
+  color: var(--ink);
+}
+.stakeholders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.stakeholders small {
+  display: inline;
+}
+.cited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cited > span,
+.cited > button {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  min-height: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.cited > button {
+  color: var(--link);
+}
+.proposal-status {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.proposal-status p {
+  margin: 0;
+}
+.proposal-status .text-button {
+  margin: 0;
+  min-height: 32px;
+  padding: 0;
+}
+.more-actions-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.more-actions-list .quiet-danger {
+  margin-top: 0;
+}
+
+/* Held: what is missing, who can fix it, and what stays unchanged. */
+.held-panel {
+  border: 1px solid var(--warning);
+  background: var(--warning-surface);
+  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  margin: 0 0 12px;
+}
+.held-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--warning);
+  margin: 0 0 6px;
+}
+.held-panel dl {
+  margin: 10px 0;
+}
+.held-panel dd {
+  margin: 0 0 8px;
+}
+.held-panel .muted {
+  margin: 0 0 10px;
+}
+
+/* Recovery dialog context */
+.recovery-context {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  background: var(--canvas);
+}
+.recovery-context p {
+  margin: 6px 0 0;
+}
+.option-cards > p {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  font-size: var(--text-label);
+}
+
+/* My work */
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plain-list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.plain-list li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.type-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+.type-list small {
+  display: inline;
+}
+
+/* Narrow screens: work rows become labelled cards so every column stays visible. */
+@media (max-width: 620px) {
+  table.stack-on-narrow thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.stack-on-narrow,
+  table.stack-on-narrow tbody,
+  table.stack-on-narrow tr,
+  table.stack-on-narrow td {
+    display: block;
+    width: 100%;
+  }
+  table.stack-on-narrow tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    padding: 4px 12px;
+    margin-bottom: 10px;
+  }
+  table.stack-on-narrow td {
+    border: 0;
+    padding: 6px 0;
+  }
+  table.stack-on-narrow td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  table.stack-on-narrow .tree-cell {
+    padding-left: 0 !important;
+  }
+  .perspective {
+    display: grid;
+    gap: 6px;
+  }
+  .perspective .role-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .perspective .role-tabs button {
+    padding: 8px 10px;
+  }
+  .plain-list li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.decision-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.planning-kind {
+  margin: 0 0 6px;
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+h2.section-label {
+  font-size: var(--text-h3);
+  margin: 0 0 12px;
+}
+.affects {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+th[aria-sort] {
+  white-space: nowrap;
+}
+.sort-button {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+}
+.sort-button:hover {
+  background: none;
+  color: var(--link);
+}
+.sort-button > span[aria-hidden] {
+  color: var(--text-secondary);
+}
+.sort-button .th-note {
+  display: block;
+}
+@media (max-width: 620px) {
+  .context-note dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .context-note dd {
+    margin-bottom: 8px;
+  }
 }

@@ -13,6 +13,7 @@ import {
 import {
   activeVersion,
   assessSlip,
+  commitmentReference,
   commitmentLifecycle,
   describeChange,
   type GraphRelations,
@@ -27,6 +28,10 @@ import {
   ErrorSummary,
   FormField,
   GateHistory,
+  StateIcon,
+  formatCalendarDate,
+  formatInstant,
+  formatRelative,
   textValue,
   personLabel,
 } from "./components";
@@ -44,15 +49,26 @@ const provenanceLabels: Record<string, string> = {
   OWNER_ACCEPTANCE: "Accepted by the owner",
   CONFIRMED_TEAM_MAPPING: "Confirmed team mapping",
 };
+const roleLabels: Record<string, string> = {
+  ACCOUNTABLE_OWNER: "Accountable owner",
+  DELIVERY_OWNER: "Delivery owner",
+  CONTRIBUTOR: "Contributor",
+  APPROVER: "Approver",
+  OBSERVER: "Observer",
+  SCRUM_FACILITATOR: "Scrum facilitator",
+  PRODUCT_OWNER: "Product owner",
+  RELEASE_OWNER: "Release owner",
+  VERIFIER: "Verifier",
+};
 const navigation = [
-  ["overview", "Overview", "▦"],
-  ["lifecycle", "Product lifecycle", "◎"],
-  ["work", "Work map", "⋈"],
-  ["mine", "My work", "▤"],
-  ["reviews", "Reviews", "◇"],
-  ["evidence", "Evidence", "▧"],
-  ["inbox", "Inbox", "▱"],
-  ["connections", "Connections", "⚙"],
+  ["overview", "Overview", "overview"],
+  ["lifecycle", "Product lifecycle", "lifecycle"],
+  ["work", "Work map", "workmap"],
+  ["mine", "My work", "mine"],
+  ["reviews", "Reviews", "reviews"],
+  ["evidence", "Evidence", "evidence"],
+  ["inbox", "Inbox", "inbox"],
+  ["connections", "Connections", "connections"],
 ] as const;
 type Page = (typeof navigation)[number][0];
 type Form =
@@ -67,30 +83,75 @@ type Form =
   | "gate"
   | "close"
   | null;
+/** Standalone views keep page, filters and the open commitment in the URL. */
+const linkable = () =>
+  typeof window !== "undefined" && window.parent === window;
+const urlParam = (key: string) =>
+  linkable() ? new URLSearchParams(location.search).get(key) : null;
+const pageIds = navigation.map(([id]) => id) as readonly string[];
+const healthRank: Record<string, number> = {
+  BREACHED: 0,
+  AT_RISK: 1,
+  WATCH: 2,
+  UNKNOWN: 3,
+  ON_TRACK: 4,
+};
+type SortKey = "title" | "deadline" | "health";
 export function App() {
   const [client, setClient] = useState<Client>(),
     [workspace, setWorkspace] = useState<Workspace>(),
-    [page, setPage] = useState<Page>("overview"),
+    [page, setPage] = useState<Page>(() => {
+      const fromUrl = urlParam("page");
+      return fromUrl && pageIds.includes(fromUrl)
+        ? (fromUrl as Page)
+        : "overview";
+    }),
     [projectId, setProjectId] = useState<string>(),
     [loading, setLoading] = useState(false),
-    [error, setError] = useState(""),
+    [errorState, setErrorState] = useState<{
+      message: string;
+      /** Where the error is shown: next to the control that caused it, or page level. */
+      scope?: string;
+    }>({ message: "" }),
     [notice, setNotice] = useState("");
-  const [role, setRole] = useState("Manager"),
-    [search, setSearch] = useState(""),
-    [health, setHealth] = useState("ALL"),
+  const error = errorState.message;
+  const setError = (message: string, scope?: string) =>
+    setErrorState({ message, scope });
+  const scopedError = (scope: string) =>
+    error && errorState.scope === scope ? (
+      <p className="inline-error" role="alert">
+        <StateIcon icon="alert" />
+        {error}
+      </p>
+    ) : null;
+  const [role, setRole] = useState(() =>
+      ["Manager", "Team", "Engineer", "Account"].includes(
+        urlParam("view") ?? "",
+      )
+        ? urlParam("view")!
+        : "Manager",
+    ),
+    [search, setSearch] = useState(() => urlParam("q") ?? ""),
+    [health, setHealth] = useState(() => urlParam("health") ?? "ALL"),
+    [sort, setSort] = useState<{ key: SortKey; descending: boolean }>(),
     [phase, setPhase] = useState<(typeof phases)[number]>("DEFINITION");
-  const [selected, setSelected] = useState<string>(),
+  const [selected, setSelected] = useState<string | undefined>(
+      () => urlParam("commitment") ?? undefined,
+    ),
     [selectedWork, setSelectedWork] = useState<string>(),
     [form, setForm] = useState<Form>(null),
     [revisionMode, setRevisionMode] = useState(false),
     [inbox, setInbox] = useState<
       Array<{
         id: string;
-        kind?: "CHANGE" | "FINDING";
+        kind?: "CHANGE" | "FINDING" | "REVIEW_REQUEST";
         commitmentId: string;
         reason: string;
         severity: string;
         changedAt?: string;
+        observedAt?: string;
+        expiresAt?: string;
+        proposedDueDate?: string;
         seen: boolean;
       }>
     >([]);
@@ -126,6 +187,7 @@ export function App() {
     "LOADING" | "READY" | "UNAVAILABLE"
   >("LOADING");
   const [expanded, setExpanded] = useState(false);
+  const [retentionConfirm, setRetentionConfirm] = useState<number>();
   async function load(using = client, project = projectId) {
     if (!using) return;
     connectionCheckSequence.current++;
@@ -315,6 +377,46 @@ export function App() {
     });
   }
   useEffect(() => {
+    if (!linkable() || !client) return;
+    const params = new URLSearchParams(location.search);
+    const set = (key: string, value?: string, fallback?: string) =>
+      value && value !== fallback ? params.set(key, value) : params.delete(key);
+    set("page", page, "overview");
+    set("q", search);
+    set("health", health, "ALL");
+    set("view", role, "Manager");
+    set("commitment", page === "overview" ? selected : undefined);
+    const next = `${location.pathname}?${params}`;
+    if (next !== `${location.pathname}${location.search}`)
+      history.replaceState(null, "", next);
+  }, [client, page, search, health, role, selected]);
+  // "/" jumps to commitment search, unless someone is typing or a dialog is open.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        event.key !== "/" ||
+        form ||
+        event.metaKey ||
+        event.ctrlKey ||
+        target?.closest("input, textarea, select, [contenteditable]")
+      )
+        return;
+      event.preventDefault();
+      setPage("overview");
+      requestAnimationFrame(() =>
+        document.getElementById("commitment-search")?.focus(),
+      );
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [form]);
+  // Notices describe the last action; they do not follow people to other pages.
+  useEffect(() => {
+    setNotice("");
+    setError("");
+  }, [page]);
+  useEffect(() => {
     if (form !== "recovery") return;
     setRecoveryIssue(undefined);
     setRecoveryDate("");
@@ -330,13 +432,20 @@ export function App() {
     if (message) setNotice(message);
     return result;
   }
-  async function action(name: CommandName, input: unknown, message?: string) {
+  async function action(
+    name: CommandName,
+    input: unknown,
+    message?: string,
+    scope?: string,
+  ) {
     try {
       setError("");
+      setNotice("");
       await command(name, input, message);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "The action could not be completed.",
+        scope,
       );
     }
   }
@@ -347,7 +456,7 @@ export function App() {
   const active = current ? activeVersion(current.value) : undefined;
   const person = (accountId?: string) =>
     workspace?.people.find((p) => p.accountId === accountId)?.displayName ??
-    "Owner unavailable";
+    "Person unavailable with your access";
   const assessment = (id: string) =>
     workspace?.assessments.find((a) => a.commitmentId === id);
   const resultState = (c: CommitmentRecord) =>
@@ -396,20 +505,118 @@ export function App() {
         (health === "ALL" || diagnostic?.health === health)
       );
     }) ?? [];
+  if (sort) {
+    const value = (c: (typeof shown)[number]) => {
+      const a = activeVersion(c.value) ?? c.value.draft;
+      return sort.key === "title"
+        ? (a?.title ?? "").toLowerCase()
+        : sort.key === "deadline"
+          ? (a?.agreedDueAt ?? "9999")
+          : String(
+              healthRank[assessment(c.value.id)?.health ?? "UNKNOWN"] ?? 9,
+            );
+    };
+    shown.sort(
+      (x, y) => value(x).localeCompare(value(y)) * (sort.descending ? -1 : 1),
+    );
+  }
+  const sortHeader = (key: SortKey, label: ReactNode, note?: ReactNode) => (
+    <th
+      aria-sort={
+        sort?.key === key
+          ? sort.descending
+            ? "descending"
+            : "ascending"
+          : undefined
+      }
+    >
+      <button
+        type="button"
+        className="sort-button"
+        onClick={() =>
+          setSort((current) =>
+            current?.key === key
+              ? { key, descending: !current.descending }
+              : { key, descending: false },
+          )
+        }
+      >
+        {label}
+        <span aria-hidden="true">
+          {sort?.key === key ? (sort.descending ? " ↓" : " ↑") : " ↕"}
+        </span>
+        {note}
+      </button>
+    </th>
+  );
+  const bindingsFor = (commitmentId: string) =>
+    (workspace?.projectState?.value.bindings ?? []).filter(
+      (b) =>
+        (b.scopeType === "COMMITMENT" && b.scopeId === commitmentId) ||
+        (b.scopeType === "PROJECT" && b.scopeId === workspace?.project?.id),
+    );
+  /** People who may approve a proposal: approvers in scope, never its preparer. */
+  const approversFor = (proposal: RecoveryProposal) => [
+    ...new Set(
+      bindingsFor(proposal.commitmentId)
+        .filter(
+          (b) =>
+            b.role === "APPROVER" &&
+            b.accountId !== proposal.createdByAccountId,
+        )
+        .map((b) => person(b.accountId)),
+    ),
+  ];
+  /** Mirrors the apply rule for display only; the service re-checks everything. */
+  const approvalState = (c: CommitmentRecord, proposal: RecoveryProposal) => {
+    const latest = new Map<string, CommitmentRecord["reviews"][number]>();
+    for (const r of c.reviews)
+      if (
+        r.proposalId === proposal.id &&
+        r.proposalIntentHash === proposal.intentHash &&
+        r.reviewerAccountId !== proposal.createdByAccountId
+      )
+        latest.set(r.reviewerAccountId, r);
+    const reviews = [...latest.values()];
+    return reviews.some((r) => r.disposition !== "APPROVE")
+      ? "STOPPED"
+      : reviews.length
+        ? "APPROVED"
+        : "WAITING";
+  };
+  const executionUnavailable = workspace?.capabilities.some(
+    (c) => c.key === "Governed execution" && c.state === "UNAVAILABLE",
+  );
+  const shortId = commitmentReference;
+  const latestOutcome = (c: CommitmentRecord) =>
+    c.outcomes
+      .filter((o) => o.commitmentVersion === activeVersion(c)?.version)
+      .at(-1);
   const proposalExpired = (proposal: RecoveryProposal) =>
     Date.parse(proposal.expiresAt) <= Date.parse(workspace?.now ?? "");
+  /** Findings count and assessment freshness for one commitment row. */
+  const evidenceSummary = (commitmentId: string) => {
+    const a = assessment(commitmentId);
+    if (!a) return "Not assessed yet";
+    const findings = a.reasons.length;
+    return `${findings} ${findings === 1 ? "finding" : "findings"} · checked ${formatRelative(a.assessedAt, workspace!.now)}`;
+  };
   const counts = {
     atRisk: shown.filter((c) =>
       ["AT_RISK", "BREACHED"].includes(assessment(c.value.id)?.health ?? ""),
     ).length,
+    // Open proposals plus attempts that still need someone: held or unresolved.
     review: shown.reduce(
       (n, c) =>
         n +
-        c.value.proposals.filter(
-          (p) =>
-            !proposalExpired(p) &&
-            !c.value.operations.some((o) => o.proposalId === p.id),
-        ).length,
+        c.value.proposals.filter((p) => {
+          const op = c.value.operations.find((o) => o.proposalId === p.id);
+          return op
+            ? op.stage === "HELD" ||
+                op.stage === "RECONCILING" ||
+                op.finalization === "PENDING"
+            : !proposalExpired(p);
+        }).length,
       0,
     ),
     verified: shown.filter((c) => resultState(c.value) === "VERIFIED").length,
@@ -424,13 +631,7 @@ export function App() {
   const sharedZone =
     shown.length > 1 && shownZones.size === 1 ? [...shownZones][0] : undefined;
   const formatDue = (instant: string, timeZone: string) =>
-    new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone,
-    }).format(new Date(instant));
+    formatInstant(instant, timeZone, true);
   const formatMoney = (amount: number, currency: string) =>
     new Intl.NumberFormat(undefined, {
       style: "currency",
@@ -486,16 +687,16 @@ export function App() {
     setRevisionMode(false);
     setForm("commitment");
   }
-  function heading(
-    title: string,
-    eyebrow: string,
-    subtitle?: string,
-    actions?: ReactNode,
-  ) {
+  /** Page title names the place; the project gives context, the line below explains it. */
+  function heading(title: string, subtitle?: string, actions?: ReactNode) {
     return (
       <div className="page-heading">
         <div>
-          <p className="eyebrow">{eyebrow}</p>
+          {workspace?.project && (
+            <p className="page-context">
+              {workspace.project.name} · {workspace.project.key}
+            </p>
+          )}
           <h1>{title}</h1>
           {subtitle && <p className="muted">{subtitle}</p>}
         </div>
@@ -508,7 +709,6 @@ export function App() {
     return (
       <main className="welcome">
         <img src="./promisory-logo.svg" alt="Promisory" width="220" />
-        <p className="eyebrow">CONNECTED COMMITMENTS</p>
         <h1>Keep every commitment connected.</h1>
         <p>
           Follow a promise through the work, people, and evidence that determine
@@ -546,6 +746,12 @@ export function App() {
         client={client}
         workspace={workspace}
         onExpand={() => setExpanded(true)}
+        onError={(message) => setError(message)}
+        onOpen={(id) => {
+          setExpanded(true);
+          setPage("overview");
+          setSelected(id);
+        }}
         onRefresh={() => void load()}
         onProject={(id) => void load(client, id)}
         error={error}
@@ -559,14 +765,13 @@ export function App() {
       </a>
       <aside className="sidebar">
         <img className="brand" src="./promisory-logo.svg" alt="Promisory" />
-        <div className="workspace-label">DELIVERY WORKSPACE</div>
         <button
           className="nav-toggle"
           aria-expanded={navOpen}
           aria-controls="workspace-nav"
           onClick={() => setNavOpen((open) => !open)}
         >
-          <span aria-hidden="true">☰</span>
+          <StateIcon icon="menu" size={18} />
           <span>
             Menu · {navigation.find(([id]) => id === page)?.[1] ?? "Overview"}
           </span>
@@ -586,22 +791,40 @@ export function App() {
                 setNavOpen(false);
               }}
             >
-              <span aria-hidden="true">{icon}</span>
+              <StateIcon icon={icon} size={18} />
               {label}
-              {id === "reviews" && counts.review > 0 && (
-                <span className="nav-count">{counts.review}</span>
-              )}
+              {(() => {
+                const count =
+                  id === "reviews"
+                    ? counts.review
+                    : id === "inbox"
+                      ? (workspace.inboxUnread ?? 0)
+                      : 0;
+                return count > 0 ? (
+                  <span className="nav-count">
+                    {count}
+                    <span className="visually-hidden">
+                      {id === "reviews" ? " need attention" : " unread"}
+                    </span>
+                  </span>
+                ) : null;
+              })()}
             </button>
           ))}
         </nav>
         <div className="sidebar-foot">
-          <span className="small-mark" aria-hidden="true">
-            ◎
-          </span>
-          <div>
-            <b>Work. People. Outcomes.</b>
-            <p>One connected agreement.</p>
-          </div>
+          <b>
+            {client.mode === "EXAMPLE"
+              ? "Example data"
+              : `Live · ${workspace.project?.name ?? "no project"}`}
+          </b>
+          <p>
+            {client.mode === "EXAMPLE"
+              ? "In memory. No Atlassian requests or external actions."
+              : executionUnavailable
+                ? "Governed execution is not set up; changes are held."
+                : "Changes are applied only after review and authority checks."}
+          </p>
         </div>
       </aside>
       <div className="workspace-main">
@@ -628,6 +851,15 @@ export function App() {
             </select>
           </div>
           <div className="topbar-actions">
+            <span className="read-at" aria-live="polite">
+              {loading
+                ? "Reading sources…"
+                : `Evidence read ${new Intl.DateTimeFormat("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                  }).format(new Date(workspace.now))}`}
+            </span>
             <button disabled={loading} onClick={() => void load()}>
               {loading ? "Refreshing…" : "↻ Refresh evidence"}
             </button>
@@ -669,14 +901,14 @@ export function App() {
           </div>
         )}
         <main id="main" className="content" tabIndex={-1} aria-busy={loading}>
-          {error && <ErrorSummary message={error} />}
+          {error && !errorState.scope && <ErrorSummary message={error} />}
           <div className="status-message" role="status" aria-live="polite">
             {notice}
           </div>
           {!workspace.project && page !== "connections" ? (
             <>
               <h1>Connect a project</h1>
-              <Empty title="Your workspace is ready for a project">
+              <Empty title="Your workspace is ready for a project" level={2}>
                 An administrator can choose the Jira project and optional
                 Confluence connection.
               </Empty>
@@ -692,18 +924,18 @@ export function App() {
               {page === "overview" && (
                 <>
                   {heading(
-                    "Every promise, connected.",
-                    `${workspace.project?.key} / OVERVIEW`,
-                    "See what needs attention, who can act, and which outcomes have evidence.",
+                    "Overview",
+                    "Every promise, connected. See what needs attention, who can act, and which outcomes have evidence.",
                     <>
                       <button
+                        disabled={!client.askRovo}
+                        title={
+                          client.askRovo
+                            ? undefined
+                            : "Rovo answers need the installed app; example data has no Rovo connection."
+                        }
                         onClick={async () => {
-                          if (!client.askRovo) {
-                            setNotice(
-                              "Example mode has no Rovo connection. The work map shows deterministic domain evidence.",
-                            );
-                            return;
-                          }
+                          if (!client.askRovo) return;
                           try {
                             await client.askRovo(
                               `What threatens the commitments in Jira project ${projectId}? Use Promisory tools and cite current evidence.`,
@@ -713,28 +945,40 @@ export function App() {
                           }
                         }}
                       >
-                        ✧ Ask Promisory in Rovo
+                        {client.askRovo
+                          ? "Ask Promisory in Rovo"
+                          : "Rovo · live app only"}
                       </button>
                       <button className="primary" onClick={newCommitment}>
                         + New commitment
                       </button>
                     </>,
                   )}
-                  <div
-                    className="role-tabs"
-                    role="group"
-                    aria-label="Workspace perspective"
-                  >
-                    {["Manager", "Team", "Engineer", "Account"].map((r) => (
-                      <button
-                        key={r}
-                        aria-pressed={role === r}
-                        className={role === r ? "selected" : ""}
-                        onClick={() => setRole(r)}
-                      >
-                        {r}
-                      </button>
-                    ))}
+                  <div className="perspective">
+                    <span id="perspective-label">Show</span>
+                    <div
+                      className="role-tabs"
+                      role="group"
+                      aria-labelledby="perspective-label"
+                    >
+                      {(
+                        [
+                          ["Manager", "All commitments"],
+                          ["Team", "Mine and my team’s"],
+                          ["Engineer", "Touching my work"],
+                          ["Account", "Customer promises"],
+                        ] as const
+                      ).map(([r, label]) => (
+                        <button
+                          key={r}
+                          aria-pressed={role === r}
+                          className={role === r ? "selected" : ""}
+                          onClick={() => setRole(r)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   {decision ? (
                     <section
@@ -742,14 +986,17 @@ export function App() {
                       aria-labelledby="decision-title"
                     >
                       <div className="decision-main">
-                        <p className="eyebrow">
-                          {role === "Engineer"
-                            ? "YOUR WORK AFFECTS A PROMISE"
-                            : role === "Account"
-                              ? `CUSTOMER PROMISE · ${decision.version.beneficiary.reference.toUpperCase()}`
-                              : role === "Team"
-                                ? "YOUR TEAM'S PROMISE NEEDS A DECISION"
-                                : "NEEDS A DECISION"}
+                        <p className="decision-meta">
+                          <Badge state={decision.diagnostic!.health} />
+                          <span>
+                            {role === "Engineer"
+                              ? "Your work affects this promise"
+                              : role === "Account"
+                                ? `Customer promise · ${decision.version.beneficiary.reference}`
+                                : role === "Team"
+                                  ? "Your team’s promise needs a decision"
+                                  : "Needs a decision"}
+                          </span>
                         </p>
                         <h2 id="decision-title">
                           {decision.version.title}{" "}
@@ -769,7 +1016,13 @@ export function App() {
                           {formatDue(
                             decision.version.agreedDueAt,
                             decision.version.timeZone,
+                          )}{" "}
+                          (
+                          {formatRelative(
+                            decision.version.agreedDueAt,
+                            workspace.now,
                           )}
+                          )
                           {decision.version.valueAtStake &&
                             ` · ${formatMoney(decision.version.valueAtStake.amount, decision.version.valueAtStake.currency)} stated at stake`}
                           {decision.others > 0 &&
@@ -802,7 +1055,12 @@ export function App() {
                         aria-labelledby="decision-title"
                       >
                         <div className="decision-main">
-                          <p className="eyebrow">NO DECISION WAITING</p>
+                          <p className="decision-meta">
+                            <Badge
+                              state="ON_TRACK"
+                              label="No decision waiting"
+                            />
+                          </p>
                           <h2 id="decision-title">
                             No known risk in the commitments in this view.
                           </h2>
@@ -859,26 +1117,6 @@ export function App() {
                         }
                       />
                       <LedgerCell
-                        label="Notice before a slip"
-                        value={
-                          ledger?.noticeLeadTimeDays.median != null
-                            ? `${ledger.noticeLeadTimeDays.median} days`
-                            : undefined
-                        }
-                        empty={ledger ? "No renegotiations" : "Checking…"}
-                        note="Median days a new date was agreed before the original"
-                      />
-                      <LedgerCell
-                        label="Owned and available"
-                        value={
-                          ledger && ledger.ownedRate.denominator > 0
-                            ? `${ledger.ownedRate.numerator} of ${ledger.ownedRate.denominator}`
-                            : undefined
-                        }
-                        empty={ledger ? "No open commitments" : "Checking…"}
-                        note="Open commitments with an available owner"
-                      />
-                      <LedgerCell
                         label="Context incomplete"
                         value={
                           counts.unknown ? String(counts.unknown) : undefined
@@ -896,6 +1134,31 @@ export function App() {
                         note="Against the agreed acceptance conditions"
                       />
                     </div>
+                    <details className="ledger-method">
+                      <summary>More measures</summary>
+                      <div className="ledger-grid">
+                        <LedgerCell
+                          label="Notice before a slip"
+                          value={
+                            ledger?.noticeLeadTimeDays.median != null
+                              ? `${ledger.noticeLeadTimeDays.median} days`
+                              : undefined
+                          }
+                          empty={ledger ? "No renegotiations" : "Checking…"}
+                          note="Median days a new date was agreed before the original"
+                        />
+                        <LedgerCell
+                          label="Owned and available"
+                          value={
+                            ledger && ledger.ownedRate.denominator > 0
+                              ? `${ledger.ownedRate.numerator} of ${ledger.ownedRate.denominator}`
+                              : undefined
+                          }
+                          empty={ledger ? "No open commitments" : "Checking…"}
+                          note="Open commitments with an available owner"
+                        />
+                      </div>
+                    </details>
                     <p className="footnote">
                       Only commitments you can access are counted.
                     </p>
@@ -968,8 +1231,10 @@ export function App() {
                         <label className="search">
                           <span aria-hidden="true">⌕</span>
                           <input
+                            id="commitment-search"
                             aria-label="Search commitments"
-                            placeholder="Search commitments or owners"
+                            aria-keyshortcuts="/"
+                            placeholder="Search commitments or owners  ( / )"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                           />
@@ -996,21 +1261,28 @@ export function App() {
                         </select>
                       </div>
                       {shown.length ? (
-                        <div className="table-scroll">
+                        <div
+                          className="table-scroll"
+                          tabIndex={0}
+                          role="region"
+                          aria-label="Commitments"
+                        >
                           <table>
                             <thead>
                               <tr>
-                                <th>Commitment</th>
+                                {sortHeader("title", "Commitment")}
                                 <th>Owner</th>
-                                <th>
-                                  Agreed deadline
-                                  {sharedZone && (
+                                {sortHeader(
+                                  "deadline",
+                                  "Agreed deadline",
+                                  sharedZone && (
                                     <small className="th-note">
                                       {sharedZone}
                                     </small>
-                                  )}
-                                </th>
-                                <th>Delivery health</th>
+                                  ),
+                                )}
+                                <th>Evidence</th>
+                                {sortHeader("health", "Delivery health")}
                               </tr>
                             </thead>
                             <tbody>
@@ -1034,10 +1306,9 @@ export function App() {
                                         {a.title}
                                       </button>
                                       <small>
-                                        {c.value.id.startsWith("PM-") &&
-                                        c.value.id.length < 15
-                                          ? c.value.id
-                                          : "Commitment"}{" "}
+                                        <span className="ref">
+                                          {shortId(c.value.id)}
+                                        </span>{" "}
                                         ·{" "}
                                         {activeVersion(c.value)
                                           ? `Version ${activeVersion(c.value)!.version}`
@@ -1061,10 +1332,12 @@ export function App() {
                                         {c.value.pendingOwner && (
                                           <span>Transfer pending</span>
                                         )}
+                                        {!c.value.closure && (
+                                          <span>
+                                            {evidenceSummary(c.value.id)}
+                                          </span>
+                                        )}
                                       </div>
-                                      {resultState(c.value) === "VERIFIED" && (
-                                        <Badge state="VERIFIED" />
-                                      )}
                                     </td>
                                     <td>
                                       {person(a.accountableOwnerAccountId)}
@@ -1085,9 +1358,27 @@ export function App() {
                                     </td>
                                     <td>
                                       {c.value.closure ? (
+                                        <span className="muted">Closed</span>
+                                      ) : (
+                                        <>{evidenceSummary(c.value.id)}</>
+                                      )}
+                                    </td>
+                                    <td>
+                                      {c.value.closure ? (
                                         <Badge
                                           state={`COMMITMENT_${commitmentLifecycle(c.value)}`}
                                         />
+                                      ) : resultState(c.value) ===
+                                        "VERIFIED" ? (
+                                        <>
+                                          <Badge state="VERIFIED" />
+                                          <small>
+                                            {latestOutcome(c.value)
+                                              ?.timeliness === "LATE"
+                                              ? "Late against the original promise"
+                                              : "On time"}
+                                          </small>
+                                        </>
                                       ) : (
                                         <>
                                           <Badge
@@ -1139,7 +1430,12 @@ export function App() {
                         }}
                       >
                         <div className="section-heading">
-                          <p className="eyebrow">COMMITMENT DETAIL</p>
+                          <p className="page-context">
+                            Commitment ·{" "}
+                            <span className="ref">
+                              {shortId(current.value.id)}
+                            </span>
+                          </p>
                           <button
                             className="icon-button"
                             aria-label="Close commitment detail"
@@ -1167,9 +1463,55 @@ export function App() {
                             state={resultState(current.value) ?? "PENDING"}
                           />
                         </div>
+                        {current.value.history.length > 0 && (
+                          <p className="last-change">
+                            <b>Last change:</b>{" "}
+                            {current.value.history.at(-1)!.summary} ·{" "}
+                            {person(
+                              current.value.history.at(-1)!.actorAccountId,
+                            )}{" "}
+                            ·{" "}
+                            {formatInstant(
+                              current.value.history.at(-1)!.at,
+                              agreement.timeZone ?? "UTC",
+                            )}
+                          </p>
+                        )}
                         <dl>
                           <dt>Accountable owner</dt>
                           <dd>{person(agreement.accountableOwnerAccountId)}</dd>
+                          {bindingsFor(current.value.id).filter(
+                            (b) => b.role !== "ACCOUNTABLE_OWNER",
+                          ).length > 0 && (
+                            <>
+                              <dt>People with a role here</dt>
+                              <dd>
+                                <ul className="stakeholders">
+                                  {bindingsFor(current.value.id)
+                                    .filter(
+                                      (b) => b.role !== "ACCOUNTABLE_OWNER",
+                                    )
+                                    .map((b) => (
+                                      <li
+                                        key={b.id}
+                                        title={
+                                          provenanceLabels[b.provenance] ??
+                                          undefined
+                                        }
+                                      >
+                                        {person(b.accountId)}{" "}
+                                        <small>
+                                          {roleLabels[b.role] ?? b.role} ·{" "}
+                                          {b.scopeType === "COMMITMENT"
+                                            ? "this commitment"
+                                            : "whole project"}
+                                        </small>
+                                      </li>
+                                    ))}
+                                </ul>
+                              </dd>
+                            </>
+                          )}
                           <dt>Beneficiary</dt>
                           <dd>
                             {agreement.beneficiary?.reference ??
@@ -1210,11 +1552,68 @@ export function App() {
                             a delivery-health assessment.
                           </p>
                         ) : assessment(current.value.id)?.reasons.length ? (
-                          <ul className="reason-list">
-                            {assessment(current.value.id)!.reasons.map((r) => (
-                              <li key={r.code}>{r.explanation}</li>
-                            ))}
-                          </ul>
+                          <>
+                            <ul className="reason-list">
+                              {assessment(current.value.id)!.reasons.map(
+                                (r) => {
+                                  const a = assessment(current.value.id)!;
+                                  const cited = [
+                                    ...new Set(
+                                      a.paths
+                                        .filter((path) =>
+                                          r.pathIds.includes(path.id),
+                                        )
+                                        .flatMap((path) => path.nodeIds),
+                                    ),
+                                  ]
+                                    .map((id) =>
+                                      workspace.work.work.find(
+                                        (w) => w.id === id,
+                                      ),
+                                    )
+                                    .filter((w) => w !== undefined);
+                                  return (
+                                    <li key={r.code}>
+                                      {r.explanation}
+                                      {cited.length > 0 && (
+                                        <span className="cited">
+                                          {cited.map((w) =>
+                                            client.openIssue ? (
+                                              <button
+                                                key={w.id}
+                                                className="text-button"
+                                                onClick={() =>
+                                                  void client.openIssue!(
+                                                    w.displayKey,
+                                                  ).catch((e) =>
+                                                    setError(String(e)),
+                                                  )
+                                                }
+                                              >
+                                                {w.displayKey}
+                                              </button>
+                                            ) : (
+                                              <span key={w.id} title={w.title}>
+                                                {w.displayKey}
+                                              </span>
+                                            ),
+                                          )}
+                                        </span>
+                                      )}
+                                    </li>
+                                  );
+                                },
+                              )}
+                            </ul>
+                            <small>
+                              Checked{" "}
+                              {formatRelative(
+                                assessment(current.value.id)!.assessedAt,
+                                workspace.now,
+                              )}{" "}
+                              from Jira records you can access.
+                            </small>
+                          </>
                         ) : (
                           <p className="muted">
                             No active rule was found in current, permitted
@@ -1289,6 +1688,7 @@ export function App() {
                                     expectedRevision: current.revision,
                                   },
                                   "The owner accepted this agreement.",
+                                  "detail",
                                 )
                               }
                             >
@@ -1326,6 +1726,65 @@ export function App() {
                             />
                           </div>
                         )}
+                        {active &&
+                          !current.value.closure &&
+                          current.value.proposals
+                            .filter(
+                              (p) =>
+                                !proposalExpired(p) ||
+                                current.value.operations.some(
+                                  (o) => o.proposalId === p.id,
+                                ),
+                            )
+                            .slice(-1)
+                            .map((p) => {
+                              const operation = current.value.operations.find(
+                                (o) => o.proposalId === p.id,
+                              );
+                              const approval = approvalState(current.value, p);
+                              const approvers = approversFor(p);
+                              return (
+                                <div
+                                  className="callout proposal-status"
+                                  key={p.id}
+                                >
+                                  <Badge
+                                    state={
+                                      operation
+                                        ? operation.stage
+                                        : approval === "APPROVED"
+                                          ? "REVIEW_RECORDED"
+                                          : "AWAITING_REVIEW"
+                                    }
+                                  />
+                                  <p>
+                                    <b>Proposed Jira date change:</b>{" "}
+                                    {workspace.work.work.find(
+                                      (w) => w.externalId === p.effect.issueId,
+                                    )?.displayKey ?? "Linked work"}{" "}
+                                    →{" "}
+                                    {formatCalendarDate(
+                                      p.effect.desiredDueDate,
+                                    )}
+                                  </p>
+                                  <small>
+                                    {operation
+                                      ? operation.stage === "HELD"
+                                        ? "Held before anything changed in Jira. Delivery health is unchanged; Reviews shows what is missing."
+                                        : "An attempt is recorded. Read its result in Reviews."
+                                      : approval === "APPROVED"
+                                        ? "Approved. It can now be applied from Reviews."
+                                        : `Waiting for ${approvers.length ? approvers.join(" or ") : "a designated approver"} · expires ${formatRelative(p.expiresAt, workspace.now)}${approvers.length ? ` · shown in ${approvers.length === 1 ? "their" : "each approver’s"} Promisory inbox; no email is sent` : " · no approver is assigned yet; add one in Connections"}`}
+                                  </small>
+                                  <button
+                                    className="text-button"
+                                    onClick={() => setPage("reviews")}
+                                  >
+                                    View in Reviews
+                                  </button>
+                                </div>
+                              );
+                            })}
                         {active && !current.value.closure && (
                           <div className="button-stack">
                             <button
@@ -1337,27 +1796,27 @@ export function App() {
                             <button onClick={() => setForm("verify")}>
                               Verify acceptance evidence
                             </button>
-                            <div className="button-row">
-                              <button
-                                onClick={() => {
-                                  setRevisionMode(true);
-                                  setForm("commitment");
-                                }}
-                              >
-                                Propose revision
-                              </button>
-                              <button onClick={() => setForm("transfer")}>
-                                Transfer owner
-                              </button>
-                            </div>
                             <details className="more-actions">
                               <summary>More actions</summary>
-                              <button
-                                className="quiet-danger"
-                                onClick={() => setForm("close")}
-                              >
-                                Cancel or supersede
-                              </button>
+                              <div className="more-actions-list">
+                                <button
+                                  onClick={() => {
+                                    setRevisionMode(true);
+                                    setForm("commitment");
+                                  }}
+                                >
+                                  Propose revision
+                                </button>
+                                <button onClick={() => setForm("transfer")}>
+                                  Transfer owner
+                                </button>
+                                <button
+                                  className="quiet-danger"
+                                  onClick={() => setForm("close")}
+                                >
+                                  Cancel or supersede
+                                </button>
+                              </div>
                             </details>
                           </div>
                         )}
@@ -1377,6 +1836,7 @@ export function App() {
                                     expectedRevision: current.revision,
                                   },
                                   "Incoming owner accepted the transfer.",
+                                  "detail",
                                 )
                               }
                             >
@@ -1384,6 +1844,7 @@ export function App() {
                             </button>
                           </div>
                         )}
+                        {scopedError("detail")}
                         <details>
                           <summary>
                             Teamwork Graph relations
@@ -1484,22 +1945,50 @@ export function App() {
                       </aside>
                     )}
                   </div>
-                  <section className="context-note">
-                    <span aria-hidden="true">ⓘ</span>
-                    <p>
-                      Delivery health, review, execution authority, and verified
-                      fulfillment describe different stages. Missing context
-                      stays visible.
-                    </p>
-                  </section>
+                  <details className="context-note">
+                    <summary>How Promisory decides</summary>
+                    <dl>
+                      <dt>Delivery health</dt>
+                      <dd>
+                        Whether current, permitted Jira evidence threatens the
+                        agreed deadline: On track, Watch, At risk, or Deadline
+                        missed. Context incomplete means some evidence is
+                        missing or hidden from you, never that all is well.
+                      </dd>
+                      <dt>Review</dt>
+                      <dd>
+                        A designated approver, other than the person who
+                        prepared it, approves, holds, or rejects one exact
+                        change. A review changes nothing by itself.
+                      </dd>
+                      <dt>Execution authority</dt>
+                      <dd>
+                        Applying a reviewed change rechecks Jira and asks the
+                        governed execution service for authority. Without it,
+                        the change is held and nothing changes in Jira.
+                      </dd>
+                      <dt>Fulfillment</dt>
+                      <dd>
+                        A commitment is fulfilled only when its designated
+                        verifier accepts the agreed acceptance conditions.
+                        Closing Jira work does not fulfill a promise; late
+                        outcomes stay late against the original date.
+                      </dd>
+                      <dt>Readiness</dt>
+                      <dd>
+                        A release gate can be ready for review or accepted. That
+                        is separate from delivery health and from execution
+                        authority.
+                      </dd>
+                    </dl>
+                  </details>
                 </>
               )}
               {page === "lifecycle" && (
                 <>
                   {heading(
-                    "From intent to evidence.",
-                    `${workspace.project?.key} / PRODUCT LIFECYCLE`,
-                    "Ten connected phases. Planning context and native Jira ancestry remain distinct.",
+                    "Product lifecycle",
+                    "From intent to evidence. Phases can overlap and repeat; planning context and native Jira ancestry remain distinct.",
                     <>
                       <button onClick={() => setForm("planning")}>
                         + Planning context
@@ -1512,10 +2001,14 @@ export function App() {
                       </button>
                     </>,
                   )}
+                  <h2 className="section-label">Planning context</h2>
                   <div className="planning-grid">
                     {workspace.projectState?.value.planning.map((p) => (
                       <article className="planning-card" key={p.id}>
-                        <p className="eyebrow">{p.kind}</p>
+                        <p className="planning-kind">
+                          {p.kind.charAt(0)}
+                          {p.kind.slice(1).toLowerCase()}
+                        </p>
                         <h3>{p.title}</h3>
                         <p>{person(p.ownerAccountId)}</p>
                         <span className="relationship">
@@ -1526,28 +2019,94 @@ export function App() {
                       </article>
                     ))}
                   </div>
-                  <nav className="phase-rail" aria-label="Lifecycle phases">
-                    {phases.map((p, i) => (
-                      <button
-                        key={p}
-                        aria-pressed={p === phase}
-                        className={p === phase ? "selected" : ""}
-                        onClick={() => setPhase(p)}
-                      >
-                        <span>{String(i + 1).padStart(2, "0")}</span>
-                        {phaseLabels[p]}
-                      </button>
-                    ))}
-                  </nav>
-                  <section className="card">
+                  {(() => {
+                    const phaseCount = (p: (typeof phases)[number]) =>
+                      (workspace.projectState?.value.artifacts.filter(
+                        (a) => a.phase === p,
+                      ).length ?? 0) +
+                      workspace.commitments.filter(
+                        (c) =>
+                          !c.value.closure &&
+                          (activeVersion(c.value) ?? c.value.draft)?.phase ===
+                            p,
+                      ).length;
+                    return (
+                      <>
+                        <div className="phase-picker">
+                          <label htmlFor="phase-select">Lifecycle phase</label>
+                          <select
+                            id="phase-select"
+                            value={phase}
+                            onChange={(e) =>
+                              setPhase(e.target.value as typeof phase)
+                            }
+                          >
+                            {phases.map((p) => (
+                              <option key={p} value={p}>
+                                {phaseLabels[p]}
+                                {phaseCount(p) ? ` · ${phaseCount(p)}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div
+                          className="phase-rail"
+                          role="tablist"
+                          aria-label="Lifecycle phases"
+                          onKeyDown={(e) => {
+                            const index = phases.indexOf(phase);
+                            const next =
+                              e.key === "ArrowRight" || e.key === "ArrowDown"
+                                ? (index + 1) % phases.length
+                                : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                                  ? (index - 1 + phases.length) % phases.length
+                                  : e.key === "Home"
+                                    ? 0
+                                    : e.key === "End"
+                                      ? phases.length - 1
+                                      : -1;
+                            if (next < 0) return;
+                            e.preventDefault();
+                            setPhase(phases[next]!);
+                            document
+                              .getElementById(`phase-tab-${phases[next]}`)
+                              ?.focus();
+                          }}
+                        >
+                          {phases.map((p) => (
+                            <button
+                              key={p}
+                              id={`phase-tab-${p}`}
+                              role="tab"
+                              aria-selected={p === phase}
+                              aria-controls="phase-panel"
+                              tabIndex={p === phase ? 0 : -1}
+                              className={p === phase ? "selected" : ""}
+                              onClick={() => setPhase(p)}
+                            >
+                              {phaseLabels[p]}
+                              {phaseCount(p) > 0 && (
+                                <span
+                                  className="phase-count"
+                                  aria-label={`${phaseCount(p)} linked`}
+                                >
+                                  {phaseCount(p)}
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                  <section
+                    className="card"
+                    id="phase-panel"
+                    role="tabpanel"
+                    aria-labelledby={`phase-tab-${phase}`}
+                  >
                     <div className="section-heading">
-                      <div>
-                        <p className="eyebrow">PHASE CONTEXT</p>
-                        <h2>{phaseLabels[phase]}</h2>
-                      </div>
-                      <span className="muted">
-                        Phases can overlap and repeat
-                      </span>
+                      <h2>{phaseLabels[phase]}</h2>
                     </div>
                     <div className="artifact-grid">
                       {workspace.projectState?.value.artifacts
@@ -1728,6 +2287,7 @@ export function App() {
                                     note: "Reviewed the exact current evidence and source versions.",
                                   },
                                   "Gate review recorded. It does not grant execution authority.",
+                                  `gate-${g.gateId}`,
                                 )
                               }
                             >
@@ -1748,12 +2308,14 @@ export function App() {
                                     note: "Required designated review remains on hold.",
                                   },
                                   "Gate held.",
+                                  `gate-${g.gateId}`,
                                 )
                               }
                             >
                               Hold gate
                             </button>
                           </div>
+                          {scopedError(`gate-${g.gateId}`)}
                           <GateHistory
                             versions={[
                               ...workspace.projectState!.value.gateHistory,
@@ -1764,8 +2326,9 @@ export function App() {
                         </article>
                       ))}
                       <p className="footnote">
-                        A ready or accepted gate is separate from Decionis
-                        execution authority and business outcome verification.
+                        A ready or accepted gate is separate from execution
+                        authority (checked by Decionis) and from verifying the
+                        business outcome.
                       </p>
                     </section>
                   </div>
@@ -1790,12 +2353,144 @@ export function App() {
               {(page === "work" || page === "mine") && (
                 <>
                   {heading(
+                    page === "mine" ? "My work" : "Work map",
                     page === "mine"
-                      ? "Your work, in context."
-                      : "Follow the real delivery path.",
-                    `${workspace.project?.key} / ${page === "mine" ? "MY WORK" : "WORK MAP"}`,
-                    "Stories, tasks, and bugs are peers. Blocking and implementation links carry their own meaning.",
+                      ? "Your work, in context: the commitments you own, the reviews and verifications waiting for you, and the Jira work assigned to you."
+                      : "Follow the real delivery path. Stories, tasks, and bugs are peers. Blocking and implementation links carry their own meaning.",
                   )}
+                  {page === "mine" &&
+                    (() => {
+                      const owned = workspace.commitments.filter((c) => {
+                        const a = activeVersion(c.value) ?? c.value.draft;
+                        return (
+                          !c.value.closure &&
+                          a?.accountableOwnerAccountId === workspace.principal
+                        );
+                      });
+                      const reviewsForMe = workspace.commitments.flatMap((c) =>
+                        c.value.proposals
+                          .filter(
+                            (p) =>
+                              !proposalExpired(p) &&
+                              p.createdByAccountId !== workspace.principal &&
+                              !c.value.operations.some(
+                                (o) => o.proposalId === p.id,
+                              ) &&
+                              approvalState(c.value, p) === "WAITING" &&
+                              bindingsFor(c.value.id).some(
+                                (b) =>
+                                  b.role === "APPROVER" &&
+                                  b.accountId === workspace.principal,
+                              ),
+                          )
+                          .map((p) => ({ c, p })),
+                      );
+                      const toVerify = workspace.commitments.flatMap((c) => {
+                        const a = activeVersion(c.value);
+                        if (
+                          !a ||
+                          c.value.closure ||
+                          resultState(c.value) === "VERIFIED"
+                        )
+                          return [];
+                        return a.acceptance
+                          .filter(
+                            (x) =>
+                              x.designatedVerifierAccountId ===
+                              workspace.principal,
+                          )
+                          .map((x) => ({ c, x }));
+                      });
+                      return (
+                        <div className="two-columns">
+                          <section className="card">
+                            <h2>Commitments you own</h2>
+                            {owned.length ? (
+                              <ul className="plain-list">
+                                {owned.map((c) => (
+                                  <li key={c.value.id}>
+                                    <button
+                                      className="text-button title-link"
+                                      onClick={() =>
+                                        selectCommitment(c.value.id)
+                                      }
+                                    >
+                                      {
+                                        (activeVersion(c.value) ??
+                                          c.value.draft)!.title
+                                      }
+                                    </button>
+                                    <Badge
+                                      state={
+                                        activeVersion(c.value)
+                                          ? (assessment(c.value.id)?.health ??
+                                            "UNKNOWN")
+                                          : "AWAITING_REVIEW"
+                                      }
+                                      label={
+                                        activeVersion(c.value)
+                                          ? undefined
+                                          : "Needs your acceptance"
+                                      }
+                                    />
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="muted">
+                                You are not the accountable owner of an open
+                                commitment in this project.
+                              </p>
+                            )}
+                          </section>
+                          <section className="card">
+                            <h2>Waiting for you</h2>
+                            {reviewsForMe.length + toVerify.length ? (
+                              <ul className="plain-list">
+                                {reviewsForMe.map(({ c, p }) => (
+                                  <li key={p.id}>
+                                    <span>
+                                      Review a Jira date change for{" "}
+                                      <b>{activeVersion(c.value)?.title}</b>
+                                      <small>
+                                        Expires{" "}
+                                        {formatRelative(
+                                          p.expiresAt,
+                                          workspace.now,
+                                        )}
+                                      </small>
+                                    </span>
+                                    <button onClick={() => setPage("reviews")}>
+                                      Open review
+                                    </button>
+                                  </li>
+                                ))}
+                                {toVerify.map(({ c, x }) => (
+                                  <li key={`${c.value.id}-${x.id}`}>
+                                    <span>
+                                      Verify an acceptance condition for{" "}
+                                      <b>{activeVersion(c.value)?.title}</b>
+                                      <small>{x.description}</small>
+                                    </span>
+                                    <button
+                                      onClick={() =>
+                                        selectCommitment(c.value.id)
+                                      }
+                                    >
+                                      Open commitment
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="muted">
+                                No reviews or verifications are waiting for you.
+                              </p>
+                            )}
+                          </section>
+                        </div>
+                      );
+                    })()}
                   <section className="card">
                     <div className="section-heading">
                       <h2>
@@ -1805,8 +2500,15 @@ export function App() {
                       </h2>
                       <Badge state={workspace.work.coverage} />
                     </div>
-                    <div className="table-scroll">
-                      <table>
+                    <div
+                      className="table-scroll"
+                      tabIndex={0}
+                      role="region"
+                      aria-label={
+                        page === "mine" ? "Work assigned to you" : "Work map"
+                      }
+                    >
+                      <table className="stack-on-narrow">
                         <thead>
                           <tr>
                             <th>Work item</th>
@@ -1867,7 +2569,7 @@ export function App() {
                                       </div>
                                     </div>
                                   </td>
-                                  <td>
+                                  <td data-label="Jira parent">
                                     {workspace.work.work.find(
                                       (x) => x.id === w.parentId,
                                     )?.displayKey ??
@@ -1875,30 +2577,34 @@ export function App() {
                                         ? "Outside visible scope"
                                         : "Top level")}
                                   </td>
-                                  <td>{person(w.assigneeAccountId)}</td>
-                                  <td>
+                                  <td data-label="Assignee">
+                                    {w.assigneeAccountId
+                                      ? person(w.assigneeAccountId)
+                                      : "Unassigned"}
+                                  </td>
+                                  <td data-label="Current state">
                                     {w.statusName}
                                     <small>
-                                      Target: {w.targetDate ?? "Not set"}
+                                      Target: {formatCalendarDate(w.targetDate)}
                                     </small>
                                   </td>
-                                  <td>
+                                  <td data-label="Affects">
                                     {affected.length ? (
-                                      <span
-                                        className={
-                                          affected.some((a) =>
-                                            ["AT_RISK", "BREACHED"].includes(
-                                              a.health,
-                                            ),
-                                          )
-                                            ? "text-danger"
-                                            : undefined
-                                        }
-                                      >
+                                      <span className="affects">
                                         {affected.length}{" "}
                                         {affected.length === 1
                                           ? "commitment"
                                           : "commitments"}
+                                        {affected.some((a) =>
+                                          ["AT_RISK", "BREACHED"].includes(
+                                            a.health,
+                                          ),
+                                        ) && (
+                                          <Badge
+                                            state="AT_RISK"
+                                            label="At risk"
+                                          />
+                                        )}
                                       </span>
                                     ) : (
                                       <span className="muted">None traced</span>
@@ -1911,48 +2617,50 @@ export function App() {
                       </table>
                     </div>
                   </section>
-                  <div className="two-columns">
-                    <section className="card">
-                      <h2>Confirmed relationships</h2>
-                      <ul className="edge-list">
-                        {[
-                          ...workspace.work.edges,
-                          ...(workspace.projectState?.value.edges ?? []),
-                        ]
-                          .filter((e) => e.kind !== "PARENT_OF")
-                          .map((e) => (
-                            <li key={e.id}>
-                              <strong>
-                                {workspace.work.work.find(
-                                  (w) => w.id === e.fromId,
-                                )?.displayKey ??
-                                  workspace.projectState?.value.planning.find(
-                                    (p) => p.id === e.fromId,
-                                  )?.title ??
-                                  e.fromId}
-                              </strong>
-                              <span className="relationship">
-                                {e.kind.toLowerCase().replaceAll("_", " ")} →
-                              </span>
-                              <strong>
-                                {workspace.work.work.find(
-                                  (w) => w.id === e.toId,
-                                )?.displayKey ?? e.toId}
-                              </strong>
-                              <small>
-                                {e.state.toLowerCase()} ·{" "}
-                                {e.provenance.source === "JIRA"
-                                  ? "Jira link"
-                                  : "Explicit planning link"}
-                              </small>
-                            </li>
-                          ))}
-                      </ul>
-                      <p className="footnote">
-                        Project is a container. Planning links, page nesting,
-                        releases, and sprints are not native parents.
-                      </p>
-                    </section>
+                  <div className={page === "mine" ? "" : "two-columns"}>
+                    {page !== "mine" && (
+                      <section className="card">
+                        <h2>Confirmed relationships</h2>
+                        <ul className="edge-list">
+                          {[
+                            ...workspace.work.edges,
+                            ...(workspace.projectState?.value.edges ?? []),
+                          ]
+                            .filter((e) => e.kind !== "PARENT_OF")
+                            .map((e) => (
+                              <li key={e.id}>
+                                <strong>
+                                  {workspace.work.work.find(
+                                    (w) => w.id === e.fromId,
+                                  )?.displayKey ??
+                                    workspace.projectState?.value.planning.find(
+                                      (p) => p.id === e.fromId,
+                                    )?.title ??
+                                    e.fromId}
+                                </strong>
+                                <span className="relationship">
+                                  {e.kind.toLowerCase().replaceAll("_", " ")} →
+                                </span>
+                                <strong>
+                                  {workspace.work.work.find(
+                                    (w) => w.id === e.toId,
+                                  )?.displayKey ?? e.toId}
+                                </strong>
+                                <small>
+                                  {e.state.toLowerCase()} ·{" "}
+                                  {e.provenance.source === "JIRA"
+                                    ? "Jira link"
+                                    : "Explicit planning link"}
+                                </small>
+                              </li>
+                            ))}
+                        </ul>
+                        <p className="footnote">
+                          Project is a container. Planning links, page nesting,
+                          releases, and sprints are not native parents.
+                        </p>
+                      </section>
+                    )}
                     <section className="card">
                       <h2>
                         {selectedWork
@@ -2033,14 +2741,13 @@ export function App() {
               {page === "reviews" && (
                 <>
                   {heading(
-                    "Review the exact change.",
-                    `${workspace.project?.key} / REVIEWS`,
-                    "A review records a person’s disposition. Apply separately checks current evidence and execution authority.",
+                    "Reviews",
+                    "Review the exact change. A review records a person’s decision; applying the change is a separate step that rechecks Jira and execution authority.",
                   )}
                   {workspace.commitments.flatMap((c) =>
                     c.value.proposals.map((p) => ({ c, p })),
                   ).length === 0 && (
-                    <Empty title="No recovery proposals yet">
+                    <Empty title="No recovery proposals yet" level={2}>
                       Open a commitment and compare recovery options to prepare
                       an exact change.
                     </Empty>
@@ -2058,13 +2765,35 @@ export function App() {
                         createdByMe =
                           p.createdByAccountId === workspace.principal,
                         expired = proposalExpired(p),
+                        approval = approvalState(c.value, p),
+                        approvers = approversFor(p),
+                        agreed = c.value.versions.find(
+                          (v) => v.version === p.commitmentVersion,
+                        ),
+                        target =
+                          workspace.work.work.find(
+                            (w) => w.externalId === p.effect.issueId,
+                          )?.displayKey ?? "the linked Jira work",
                         reviewUnavailableReason = operation
-                          ? "This proposal already has an attempt recorded. Read its result under Apply through authority."
+                          ? "This proposal already has an attempt recorded. Its result is shown under step 2."
                           : expired
                             ? "This proposal expired. Prepare a new proposal before review."
                             : createdByMe
                               ? "You prepared this proposal. A different designated approver must review it."
                               : undefined;
+                      const applyUnavailableReason = operation
+                        ? undefined
+                        : expired
+                          ? "This proposal expired before it was applied. Prepare a new proposal."
+                          : p.effectOrigin !== "USER_AUTHORED"
+                            ? undefined
+                            : approval === "STOPPED"
+                              ? "A reviewer held or rejected this exact change, so it cannot be applied."
+                              : approval === "WAITING"
+                                ? approvers.length
+                                  ? `Waiting for approval from ${approvers.join(" or ")}. The request is in their Promisory inbox; no email is sent. Applying needs an independent review first.`
+                                  : "No approver is assigned for this commitment, so it cannot be reviewed yet. An administrator can add an Approver role in Connections."
+                                : undefined;
                       const resultCheckUnavailableReason =
                         operation &&
                         operation.context.principalAccountId !==
@@ -2075,8 +2804,8 @@ export function App() {
                         <section className="card review-card" key={p.id}>
                           <div className="section-heading">
                             <div>
-                              <p className="eyebrow">
-                                JIRA DUE-DATE PROPOSAL · AGREEMENT V
+                              <p className="page-context">
+                                Jira date change · agreement version{" "}
                                 {p.commitmentVersion}
                               </p>
                               <h2>{activeVersion(c.value)?.title}</h2>
@@ -2097,37 +2826,66 @@ export function App() {
                           </div>
                           <div className="change-diff">
                             <div>
-                              <small>Reviewed Jira date</small>
+                              <small>Jira date when prepared</small>
                               <strong>
-                                {p.effect.expectedDueDate ?? "No date"}
+                                {p.effect.expectedDueDate
+                                  ? formatCalendarDate(p.effect.expectedDueDate)
+                                  : "No date"}
                               </strong>
                             </div>
                             <span aria-hidden="true">→</span>
                             <div>
                               <small>Proposed Jira date</small>
-                              <strong>{p.effect.desiredDueDate}</strong>
+                              <strong>
+                                {formatCalendarDate(p.effect.desiredDueDate)}
+                              </strong>
                             </div>
                           </div>
                           <p>
-                            Target:{" "}
-                            {workspace.work.work.find(
-                              (w) => w.externalId === p.effect.issueId,
-                            )?.displayKey ?? p.effect.issueId}
-                            . The commitment’s agreed deadline stays unchanged.
+                            Target: {target}. The commitment’s agreed deadline
+                            {agreed &&
+                              ` (${formatDue(agreed.agreedDueAt, agreed.timeZone)})`}{" "}
+                            stays unchanged.
                           </p>
+                          {p.slip && (
+                            <div
+                              className={`callout slip-check ${p.slip.withinBudget ? "ok" : "attention"}`}
+                            >
+                              <b>
+                                {p.slip.withinBudget
+                                  ? "Inside the agreed envelope"
+                                  : "Needs escalation before it can be applied"}
+                              </b>
+                              <ul>
+                                <li>
+                                  {p.slip.delayDays === 0
+                                    ? `Same as ${target}'s current date.`
+                                    : `${p.slip.delayDays > 0 ? "+" : "−"}${Math.abs(p.slip.delayDays)} ${Math.abs(p.slip.delayDays) === 1 ? "day" : "days"} ${p.slip.delayDays > 0 ? "later" : "earlier"} than ${target}'s date when prepared.`}
+                                </li>
+                                <li>
+                                  {p.slip.budgetDays === undefined
+                                    ? "No slip budget is agreed for this commitment."
+                                    : p.slip.delayDays <= p.slip.budgetDays
+                                      ? `Within the ${p.slip.budgetDays}-day slip budget.`
+                                      : `Outside the ${p.slip.budgetDays}-day slip budget.`}
+                                </li>
+                                <li>
+                                  {p.slip.exceedsCommitmentDeadline
+                                    ? "Moves past the promise date. Renegotiating the promise is a separate agreement revision."
+                                    : "Still before the promise date."}
+                                </li>
+                              </ul>
+                            </div>
+                          )}
                           <p className="muted">
                             Prepared by{" "}
                             {createdByMe ? "you" : person(p.createdByAccountId)}{" "}
-                            · {expired ? "Expired" : "Expires"}{" "}
-                            {new Date(p.expiresAt).toLocaleString("en-GB", {
-                              timeZone: "Europe/Stockholm",
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}{" "}
-                            Stockholm
+                            ·{" "}
+                            {expired
+                              ? "Expired"
+                              : `Expires ${formatRelative(p.expiresAt, workspace.now)}`}{" "}
+                            ({formatDue(p.expiresAt, agreed?.timeZone ?? "UTC")}
+                            )
                           </p>
                           <div className="review-actions">
                             <div>
@@ -2161,7 +2919,8 @@ export function App() {
                                             disposition,
                                             note: `${disposition.toLowerCase()} for the displayed exact effect.`,
                                           },
-                                          "Review recorded. Execution has not occurred.",
+                                          "Review recorded. Nothing has changed in Jira yet.",
+                                          `review-${p.id}`,
                                         )
                                       }
                                     >
@@ -2176,13 +2935,22 @@ export function App() {
                               </div>
                               {reviews.map((r) => (
                                 <p key={r.id}>
-                                  {person(r.reviewerAccountId)} ·{" "}
-                                  {r.disposition.toLowerCase()}
+                                  {r.disposition === "APPROVE"
+                                    ? "Approved"
+                                    : r.disposition === "HOLD"
+                                      ? "Held"
+                                      : "Rejected"}{" "}
+                                  by {person(r.reviewerAccountId)} ·{" "}
+                                  {formatDue(
+                                    r.recordedAt,
+                                    agreed?.timeZone ?? "UTC",
+                                  )}
                                 </p>
                               ))}
+                              {scopedError(`review-${p.id}`)}
                             </div>
                             <div>
-                              <h3>2. Apply through authority</h3>
+                              <h3>2. Apply the change</h3>
                               {p.effectOrigin === "ATLASSIAN_ONLY" && (
                                 <p>
                                   This Rovo proposal stays inside Atlassian.
@@ -2191,10 +2959,69 @@ export function App() {
                                   execution.
                                 </p>
                               )}
-                              <p>
-                                {operation?.message ??
-                                  "Current source, user permissions, independent review, and a claimed grant are checked before dispatch."}
-                              </p>
+                              {operation?.stage === "HELD" ? (
+                                <div className="held-panel" role="status">
+                                  <p className="held-title">
+                                    <StateIcon icon="pause" />
+                                    <b>Held. Nothing changed in Jira.</b>
+                                  </p>
+                                  <p>{operation.message}</p>
+                                  <dl>
+                                    {executionUnavailable ? (
+                                      <>
+                                        <dt>What is missing</dt>
+                                        <dd>
+                                          Governed execution is not set up for
+                                          this installation, so no change can be
+                                          authorized.
+                                        </dd>
+                                        <dt>Who can fix it</dt>
+                                        <dd>
+                                          A site administrator, in Connections ›
+                                          Connection diagnostics.
+                                        </dd>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <dt>What is missing</dt>
+                                        <dd>
+                                          The requirement named above. The
+                                          execution policy held this exact
+                                          change.
+                                        </dd>
+                                      </>
+                                    )}
+                                    <dt>The commitment</dt>
+                                    <dd>
+                                      <Badge
+                                        state={
+                                          assessment(c.value.id)?.health ??
+                                          "UNKNOWN"
+                                        }
+                                      />{" "}
+                                      Delivery health is unchanged by this
+                                      attempt.
+                                    </dd>
+                                  </dl>
+                                  <p className="muted">
+                                    After setup, prepare a fresh proposal. This
+                                    attempt stays on record and is not retried
+                                    automatically.
+                                  </p>
+                                  {executionUnavailable && (
+                                    <button
+                                      onClick={() => setPage("connections")}
+                                    >
+                                      Open Connections
+                                    </button>
+                                  )}
+                                </div>
+                              ) : (
+                                <p>
+                                  {operation?.message ??
+                                    "Before anything changes, Promisory rechecks the current Jira value, your Jira permission, the independent approval, and execution authority."}
+                                </p>
+                              )}
                               {operation &&
                               (operation.stage === "RECONCILING" ||
                                 operation.stage === "EXECUTING" ||
@@ -2220,38 +3047,63 @@ export function App() {
                                           operationId: operation.id,
                                         },
                                         "Result check finished. Read the operation status below.",
+                                        `apply-${p.id}`,
                                       )
                                     }
                                   >
                                     Check operation result
                                   </button>
                                 </>
+                              ) : operation ? (
+                                operation.stage !== "HELD" && (
+                                  <p className="muted">
+                                    Attempt recorded{" "}
+                                    {formatDue(
+                                      operation.updatedAt,
+                                      agreed?.timeZone ?? "UTC",
+                                    )}
+                                    .
+                                  </p>
+                                )
                               ) : (
-                                <button
-                                  className="primary"
-                                  disabled={
-                                    !!operation ||
-                                    expired ||
-                                    p.effectOrigin !== "USER_AUTHORED"
-                                  }
-                                  onClick={() =>
-                                    void action(
-                                      "action.apply",
-                                      {
-                                        commitmentId: c.value.id,
-                                        expectedRevision: c.revision,
-                                        proposalId: p.id,
-                                        idempotencyKey: `apply-${p.id}`,
-                                      },
-                                      "The operation result is recorded below.",
-                                    )
-                                  }
-                                >
-                                  {operation
-                                    ? "Attempt recorded"
-                                    : "Apply reviewed change"}
-                                </button>
+                                <>
+                                  {applyUnavailableReason && (
+                                    <p id={`apply-unavailable-${p.id}`}>
+                                      {applyUnavailableReason}
+                                    </p>
+                                  )}
+                                  <button
+                                    className={
+                                      applyUnavailableReason ? "" : "primary"
+                                    }
+                                    disabled={
+                                      !!applyUnavailableReason ||
+                                      p.effectOrigin !== "USER_AUTHORED"
+                                    }
+                                    aria-describedby={
+                                      applyUnavailableReason
+                                        ? `apply-unavailable-${p.id}`
+                                        : undefined
+                                    }
+                                    onClick={() =>
+                                      void action(
+                                        "action.apply",
+                                        {
+                                          commitmentId: c.value.id,
+                                          expectedRevision: c.revision,
+                                          proposalId: p.id,
+                                          idempotencyKey: `apply-${p.id}`,
+                                        },
+                                        "The result is recorded below.",
+                                        `apply-${p.id}`,
+                                      )
+                                    }
+                                  >
+                                    Apply reviewed change
+                                  </button>
+                                </>
                               )}
+                              {scopedError(`apply-${p.id}`)}
                               {operation?.finalization === "PENDING" && (
                                 <small>
                                   The authority record still needs confirmation.
@@ -2296,9 +3148,8 @@ export function App() {
               {page === "evidence" && (
                 <>
                   {heading(
-                    "Evidence before certainty.",
-                    `${workspace.project?.key} / EVIDENCE`,
-                    "Sources, observations, and acceptance remain independently inspectable.",
+                    "Evidence",
+                    "Evidence before certainty. Sources, observations, and acceptance remain independently inspectable.",
                   )}
                   <div className="two-columns">
                     <section className="card">
@@ -2346,10 +3197,18 @@ export function App() {
                     </section>
                     <section className="card">
                       <h2>Teamwork Graph context</h2>
-                      <Badge state={workspace.graph.coverage} />
+                      <Badge
+                        state={
+                          client.mode === "EXAMPLE"
+                            ? "EXAMPLE"
+                            : workspace.graph.coverage
+                        }
+                      />
                       <p className="muted">
-                        Current-user assigned work from the curated traversal.
-                        Context stays inside Atlassian.
+                        Work assigned to you, read from Teamwork Graph. Graph
+                        context stays inside Atlassian.
+                        {client.mode === "EXAMPLE" &&
+                          " These records are illustrative; no Graph request was made."}
                       </p>
                       {workspace.graph.items.map((item) => (
                         <article className="evidence-row" key={item.id}>
@@ -2382,11 +3241,18 @@ export function App() {
                         </button>
                         <Badge state={resultState(c.value) ?? "PENDING"} />
                         <small>
-                          {c.value.outcomes.at(-1)?.timeliness === "LATE"
-                            ? "Late against the original promise"
-                            : c.value.outcomes.at(-1)
-                              ? "Verified time is recorded"
-                              : "No qualifying verification yet"}
+                          {(() => {
+                            const o = c.value.outcomes.at(-1);
+                            if (!o) return "No qualifying verification yet";
+                            const when = formatDue(
+                              o.verifiedAt,
+                              (activeVersion(c.value) ?? c.value.draft)
+                                ?.timeZone ?? "UTC",
+                            );
+                            return o.timeliness === "LATE"
+                              ? `Verified ${when} · late against the original promise`
+                              : `Verified ${when} · on time`;
+                          })()}
                         </small>
                       </div>
                     ))}
@@ -2396,15 +3262,22 @@ export function App() {
               {page === "inbox" && (
                 <>
                   {heading(
-                    "Only the relevant changes.",
-                    `${workspace.project?.key} / INBOX`,
-                    "Findings are deduplicated by commitment and reason, then filtered through your current access.",
+                    "Inbox",
+                    "Only the relevant changes. Findings are grouped by commitment and filtered through your current access.",
                   )}
                   {inboxMeta && (
                     <p className="digest-status" role="status">
                       {inboxMeta.digest.state === "QUIET_HOURS"
                         ? `Quiet hours: digest notifications resume ${new Date(inboxMeta.digest.nextAvailableAt).toLocaleString("en-GB", { timeZone: inboxMeta.digest.timeZone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (${inboxMeta.digest.timeZone}). The inbox is always available here.`
-                        : `${inboxMeta.digest.unreadCount} unread ${inboxMeta.digest.unreadCount === 1 ? "finding" : "findings"} in this in-app digest.`}
+                        : (() => {
+                            const groups = groupNotices(inbox).filter((g) =>
+                              g.notices.some((n) => !n.seen),
+                            ).length;
+                            const unread = inboxMeta.digest.unreadCount;
+                            return unread === 0
+                              ? "Everything here is read."
+                              : `${unread} unread ${unread === 1 ? "notice" : "notices"} across ${groups} ${groups === 1 ? "commitment" : "commitments"}. Nothing is sent outside Promisory.`;
+                          })()}
                     </p>
                   )}
                   <section className="card">
@@ -2448,6 +3321,32 @@ export function App() {
                                     className={n.seen ? "seen" : undefined}
                                   >
                                     {n.reason}
+                                    {n.kind === "REVIEW_REQUEST" && (
+                                      <small>
+                                        {" "}
+                                        {n.proposedDueDate &&
+                                          `Proposed date ${formatCalendarDate(n.proposedDueDate)} · `}
+                                        {n.expiresAt &&
+                                          `expires ${formatRelative(n.expiresAt, workspace.now)} · `}
+                                        <button
+                                          className="text-button"
+                                          onClick={() => setPage("reviews")}
+                                        >
+                                          Open review
+                                        </button>
+                                      </small>
+                                    )}
+                                    {n.kind === "FINDING" && n.observedAt && (
+                                      <small>
+                                        {" "}
+                                        · confirmed{" "}
+                                        {formatDue(
+                                          n.observedAt,
+                                          inboxMeta?.preferences.timeZone ??
+                                            "UTC",
+                                        )}
+                                      </small>
+                                    )}
                                     {n.kind === "CHANGE" && n.changedAt && (
                                       <small>
                                         {" "}
@@ -2576,9 +3475,8 @@ export function App() {
               {page === "connections" && (
                 <>
                   {heading(
-                    "Know what is connected.",
-                    "WORKSPACE / CONNECTIONS",
-                    "Source access is checked for the current user. Unavailable integrations never turn into example data.",
+                    "Connections",
+                    "Know what is connected. Source access is checked for the current user. Unavailable integrations never turn into example data.",
                   )}
                   <div className="two-columns">
                     <section className="card">
@@ -2587,6 +3485,19 @@ export function App() {
                         onSubmit={(event) => {
                           event.preventDefault();
                           const data = new FormData(event.currentTarget);
+                          const nextDays = Number(
+                            textValue(data, "retentionDays"),
+                          );
+                          const currentDays =
+                            workspace.config?.value.retentionDays ?? 180;
+                          if (
+                            nextDays < currentDays &&
+                            retentionConfirm !== nextDays
+                          ) {
+                            setRetentionConfirm(nextDays);
+                            return;
+                          }
+                          setRetentionConfirm(undefined);
                           void action(
                             "settings.configure",
                             {
@@ -2601,12 +3512,14 @@ export function App() {
                               ),
                             },
                             "Project scope saved.",
+                            "scope",
                           );
                         }}
                       >
                         <FormField
                           name="configuredProject"
-                          label="Selected Jira project"
+                          label="Jira project in scope"
+                          hint="This saved setting decides which project the app may read. The project picker at the top only switches your view."
                         >
                           <select
                             id="configuredProject"
@@ -2648,8 +3561,41 @@ export function App() {
                             defaultValue={
                               workspace.config?.value.retentionDays ?? 180
                             }
+                            onChange={() => setRetentionConfirm(undefined)}
                           />
                         </FormField>
+                        {retentionConfirm !== undefined &&
+                          (() => {
+                            const cutoff =
+                              Date.parse(workspace.now) -
+                              retentionConfirm * 86_400_000;
+                            const affected = workspace.commitments.filter(
+                              (c) => {
+                                const ended =
+                                  c.value.closure?.closedAt ??
+                                  (resultState(c.value) === "VERIFIED"
+                                    ? latestOutcome(c.value)?.verifiedAt
+                                    : undefined);
+                                return ended && Date.parse(ended) < cutoff;
+                              },
+                            ).length;
+                            return (
+                              <div className="callout attention" role="alert">
+                                <b>
+                                  Shorten retention to {retentionConfirm} days?
+                                </b>
+                                <p>
+                                  {affected === 0
+                                    ? "No visible closed or verified commitment is older than that today."
+                                    : `${affected} visible closed or verified ${affected === 1 ? "commitment is" : "commitments are"} older than that and will be deleted at the next cleanup.`}{" "}
+                                  Deleted records cannot be restored.
+                                </p>
+                                <p className="muted">
+                                  Select Save project scope again to confirm.
+                                </p>
+                              </div>
+                            );
+                          })()}
                         <div className="action-row">
                           <button
                             className="primary"
@@ -2687,6 +3633,7 @@ export function App() {
                             </button>
                           )}
                         </div>
+                        {scopedError("scope")}
                         {!workspace.canAdmin && (
                           <p>
                             A current site administrator must choose the project
@@ -2738,7 +3685,7 @@ export function App() {
                       <div className="section-heading">
                         <h2>Explicit roles</h2>
                         <button onClick={() => setForm("role")}>
-                          Add scoped binding
+                          Add a role
                         </button>
                       </div>
                       <div className="table-scroll">
@@ -2755,11 +3702,22 @@ export function App() {
                             {workspace.projectState?.value.bindings.map((b) => (
                               <tr key={b.id}>
                                 <td>{person(b.accountId)}</td>
+                                <td>{roleLabels[b.role] ?? b.role}</td>
                                 <td>
-                                  {b.role.toLowerCase().replaceAll("_", " ")}
-                                </td>
-                                <td>
-                                  {b.scopeType.toLowerCase()} · {b.scopeId}
+                                  {b.scopeType === "PROJECT" &&
+                                  b.scopeId === workspace.project?.id
+                                    ? `Project · ${workspace.project.name}`
+                                    : b.scopeType === "COMMITMENT"
+                                      ? `Commitment · ${(() => {
+                                          const c = workspace.commitments.find(
+                                            (x) => x.value.id === b.scopeId,
+                                          )?.value;
+                                          return c
+                                            ? ((activeVersion(c) ?? c.draft)
+                                                ?.title ?? shortId(b.scopeId))
+                                            : shortId(b.scopeId);
+                                        })()}`
+                                      : `${b.scopeType.charAt(0)}${b.scopeType.slice(1).toLowerCase()} · ${shortId(b.scopeId)}`}
                                 </td>
                                 <td>
                                   {provenanceLabels[b.provenance] ??
@@ -2781,13 +3739,22 @@ export function App() {
                   )}
                   <section className="card">
                     <h2>Discovered work types</h2>
-                    <div className="work-chips">
+                    <ul className="type-list">
                       {workspace.work.workTypes.map((type, i) => (
-                        <span key={`${type.id}-${i}`}>
-                          {type.name} · hierarchy level {type.hierarchyLevel}
-                        </span>
+                        <li key={`${type.id}-${i}`}>
+                          <b>{type.name}</b>{" "}
+                          <small>
+                            {type.hierarchyLevel < 0
+                              ? "Subtask level"
+                              : type.hierarchyLevel === 0
+                                ? "Standard level, alongside stories, tasks and bugs"
+                                : type.hierarchyLevel === 1
+                                  ? "Epic level"
+                                  : `Above epics (configured level ${type.hierarchyLevel})`}
+                          </small>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                     <p className="muted">
                       Higher work levels appear only when Jira reports them.
                       This app never edits your site-wide hierarchy.
@@ -2905,60 +3872,105 @@ export function App() {
                 desiredDueDate: textValue(data, "newdate"),
                 alternative: textValue(data, "alternative"),
               },
-              "Exact proposal prepared for independent review.",
+              "Proposal prepared. It is waiting for an independent review; its status is shown in this commitment.",
             );
-            setPage("reviews");
           }}
         >
-          <fieldset className="option-cards">
-            <legend>Recovery approach</legend>
-            {(
-              [
-                [
-                  "REPAIR",
-                  "Repair the blocker",
-                  "Coordinate linked work and review a delivery-date change.",
-                ],
-                [
-                  "REDUCE_SCOPE",
-                  "Reduce scope",
-                  "Change the engineering date now; propose a smaller outcome as a separate agreement revision.",
-                ],
-                [
-                  "RENEGOTIATE",
-                  "Renegotiate",
-                  "Change the engineering date now; agree a new promise with the owner. The original deadline stays on record.",
-                ],
-              ] as const
-            ).map(([value, title, text], index) => (
-              <label key={value} className="option-card">
-                <input
-                  type="radio"
-                  name="alternative"
-                  value={value}
-                  defaultChecked={index === 0}
-                />
-                <b>{title}</b>
-                <span>{text}</span>
-              </label>
-            ))}
-          </fieldset>
-          <FormField name="issue" label="Exact Jira target">
-            <select
-              id="issue"
-              name="issue"
-              onChange={(e) => setRecoveryIssue(e.target.value)}
-            >
-              {workspace.work.work
-                .filter((w) => active.supportingWorkIds.includes(w.id))
-                .map((w) => (
-                  <option key={w.id} value={w.externalId}>
-                    {w.displayKey} · {w.title} · current{" "}
-                    {w.targetDate ?? "no date"}
-                  </option>
-                ))}
-            </select>
-          </FormField>
+          {(() => {
+            const diag = assessment(current.value.id);
+            const blocking =
+              diag?.reasons.find((r) => r.code === "BLOCKING_DEFECT") ??
+              diag?.reasons[0];
+            const onPath = new Set(
+              (diag?.paths ?? [])
+                .filter((p) => !blocking || blocking.pathIds.includes(p.id))
+                .flatMap((p) => p.nodeIds),
+            );
+            const blocker = workspace.work.work.find(
+              (w) => onPath.has(w.id) && w.type === "BUG" && !w.resolved,
+            );
+            const blockerKey = blocker?.displayKey ?? "the blocker";
+            const linked = workspace.work.work.filter((w) =>
+              active.supportingWorkIds.includes(w.id),
+            );
+            return (
+              <>
+                <div className="recovery-context">
+                  <Badge state={diag?.health ?? "UNKNOWN"} />
+                  <p>
+                    <b>{active.title}</b> · promise{" "}
+                    {formatDue(active.agreedDueAt, active.timeZone)}
+                  </p>
+                  <p>
+                    {blocker
+                      ? `${blocker.displayKey} · ${blocker.title} (${blocker.statusName.toLowerCase()}) blocks the delivery path.`
+                      : (blocking?.explanation ??
+                        "No blocking rule is active in current evidence.")}
+                  </p>
+                </div>
+                <fieldset className="option-cards">
+                  <legend>Recovery approach</legend>
+                  <p className="muted">
+                    Each approach prepares the same reviewed Jira date change
+                    below and records which approach you chose. Scope and
+                    promise changes are separate agreement revisions.
+                  </p>
+                  {(
+                    [
+                      [
+                        "REPAIR",
+                        "Repair the blocker",
+                        `Fix ${blockerKey}, then move a linked work date to match. The promise stays as agreed.`,
+                      ],
+                      [
+                        "REDUCE_SCOPE",
+                        "Reduce scope",
+                        "Move a linked work date now, then use Propose revision for a smaller outcome. The owner must accept it.",
+                      ],
+                      [
+                        "RENEGOTIATE",
+                        "Renegotiate",
+                        "Move a linked work date now, then use Propose revision for a new promise date. The original deadline and any breach stay on record.",
+                      ],
+                    ] as const
+                  ).map(([value, title, text], index) => (
+                    <label key={value} className="option-card">
+                      <input
+                        type="radio"
+                        name="alternative"
+                        value={value}
+                        defaultChecked={index === 0}
+                      />
+                      <b>{title}</b>
+                      <span>{text}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <FormField
+                  name="issue"
+                  label="Linked work to change"
+                  hint={
+                    blocker && !active.supportingWorkIds.includes(blocker.id)
+                      ? `Only work linked to this commitment can be changed here. ${blocker.displayKey} is on the path but not linked; add it with Propose revision to include it.`
+                      : "Only work linked to this commitment can be changed here."
+                  }
+                >
+                  <select
+                    id="issue"
+                    name="issue"
+                    onChange={(e) => setRecoveryIssue(e.target.value)}
+                  >
+                    {linked.map((w) => (
+                      <option key={w.id} value={w.externalId}>
+                        {w.displayKey} · {w.title} · current{" "}
+                        {formatCalendarDate(w.targetDate)}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </>
+            );
+          })()}
           <FormField name="newdate" label="Proposed Jira due date">
             <input
               id="newdate"
@@ -3585,6 +4597,7 @@ const severityRank: Record<string, number> = {
   BREACHED: 0,
   AT_RISK: 1,
   WATCH: 2,
+  AWAITING_REVIEW: 3,
   UNKNOWN: 3,
   ON_TRACK: 4,
 };

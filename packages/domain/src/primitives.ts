@@ -20,6 +20,20 @@ export function ensure(
 export const nowIso = () => new Date().toISOString();
 export const newId = (kind: string) => `${kind}-${crypto.randomUUID()}`;
 
+/**
+ * Short display reference for a commitment. Short IDs (example data) are shown
+ * as they are; generated IDs show "PM-" plus the first 6 hex digits of their
+ * UUID. It is derived, so it never changes and needs no stored counter. It is a
+ * display value only: lookups, links and writes keep using the full stable ID.
+ */
+export function commitmentReference(id: string): string {
+  if (id.length < 15) return id;
+  const uuid = /^[A-Za-z]+-([0-9a-f]{8})-/i.exec(id);
+  return `PM-${(uuid?.[1] ?? id.replace(/[^0-9a-z]/gi, "").slice(-6))
+    .slice(0, 6)
+    .toUpperCase()}`;
+}
+
 /** Deterministic JSON for this restricted, versioned contract. Not the provider's RFC 8785 binding. */
 export function canonicalJson(input: unknown): string {
   const ancestors = new Set<object>();

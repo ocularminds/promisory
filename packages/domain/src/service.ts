@@ -84,6 +84,8 @@ export interface Workspace {
   canAdmin: boolean;
   canConfigure: boolean;
   configurationProjects: Project[];
+  /** Unread in-app notices; set by `workspace.read` only. */
+  inboxUnread?: number;
   installationBinding?: Pick<
     TrustedContext,
     "appId" | "environmentId" | "installationId" | "cloudId"
@@ -641,6 +643,176 @@ export class PromisoryService {
     );
     return work;
   }
+  /** Current-access inbox for this principal, computed from an already read workspace. */
+  private async inbox(workspace: Workspace, projectId: string) {
+    const pref = await this.repo.get(
+      "inbox",
+      this.ctx.principalAccountId,
+      inboxSchema,
+    );
+    const notices = [];
+    for (const assessment of workspace.assessments) {
+      const agreement = activeVersion(
+        workspace.commitments.find(
+          (c) => c.value.id === assessment.commitmentId,
+        )!.value,
+      )!;
+      const related =
+        agreement.accountableOwnerAccountId === this.ctx.principalAccountId ||
+        workspace.projectState?.value.bindings.some((b) =>
+          bindingApplies(
+            b,
+            this.ctx,
+            this.now,
+            [projectId, agreement.id],
+            [
+              "APPROVER",
+              "CONTRIBUTOR",
+              "OBSERVER",
+              "DELIVERY_OWNER",
+              "RELEASE_OWNER",
+              "VERIFIER",
+              "PRODUCT_OWNER",
+              "SCRUM_FACILITATOR",
+            ],
+          ),
+        ) ||
+        assessment.paths.some((p) =>
+          p.nodeIds.some((id) =>
+            workspace.work.work.some(
+              (w) =>
+                w.id === id &&
+                w.assigneeAccountId === this.ctx.principalAccountId,
+            ),
+          ),
+        );
+      if (!related) continue;
+      for (const impact of workspace.changeImpacts.filter(
+        (i) => i.commitmentId === assessment.commitmentId,
+      )) {
+        const id = await hash([
+          "CHANGE",
+          impact.commitmentId,
+          impact.signal.id,
+          impact.signal.observedAt,
+        ]);
+        notices.push({
+          id,
+          kind: "CHANGE" as const,
+          commitmentId: assessment.commitmentId,
+          reason: describeChange(impact, workspace),
+          evidenceSourceIds: [],
+          severity: assessment.health,
+          changedAt: impact.signal.observedAt,
+          seen: pref?.value.seen.includes(id) ?? false,
+        });
+      }
+      for (const reason of assessment.reasons) {
+        const id = await hash([
+          assessment.commitmentId,
+          assessment.commitmentVersion,
+          reason.code,
+          reason.evidenceSourceIds,
+        ]);
+        notices.push({
+          id,
+          kind: "FINDING" as const,
+          commitmentId: assessment.commitmentId,
+          reason: reason.explanation,
+          evidenceSourceIds: reason.evidenceSourceIds,
+          severity: assessment.health,
+          // When this finding was last confirmed from current sources.
+          observedAt: assessment.assessedAt,
+          seen: pref?.value.seen.includes(id) ?? false,
+        });
+      }
+    }
+    // Open proposals this principal may approve. The inbox is the only
+    // delivery channel; nothing is sent outside the app.
+    for (const record of workspace.commitments) {
+      const agreement = activeVersion(record.value);
+      if (!agreement || record.value.closure) continue;
+      for (const proposal of record.value.proposals) {
+        if (
+          proposal.createdByAccountId === this.ctx.principalAccountId ||
+          Date.parse(proposal.expiresAt) <= Date.parse(this.now) ||
+          record.value.operations.some((o) => o.proposalId === proposal.id) ||
+          record.value.reviews.some(
+            (r) =>
+              r.proposalId === proposal.id &&
+              r.proposalIntentHash === proposal.intentHash &&
+              r.reviewerAccountId === this.ctx.principalAccountId,
+          ) ||
+          !workspace.projectState?.value.bindings.some((b) =>
+            bindingApplies(
+              b,
+              this.ctx,
+              this.now,
+              [projectId, agreement.id],
+              ["APPROVER"],
+            ),
+          )
+        )
+          continue;
+        const work = workspace.work.work.find(
+          (w) => w.externalId === proposal.effect.issueId,
+        );
+        const id = await hash([
+          "REVIEW_REQUEST",
+          proposal.id,
+          proposal.intentHash,
+        ]);
+        notices.push({
+          id,
+          kind: "REVIEW_REQUEST" as const,
+          commitmentId: record.value.id,
+          reason: `Review the proposed Jira date change for ${work?.displayKey ?? "linked work"}.`,
+          proposedDueDate: proposal.effect.desiredDueDate,
+          evidenceSourceIds: [],
+          severity: "AWAITING_REVIEW",
+          changedAt: proposal.createdAt,
+          expiresAt: proposal.expiresAt,
+          seen: pref?.value.seen.includes(id) ?? false,
+        });
+      }
+    }
+    const preferences = pref?.value ?? {
+      seen: [],
+      quietStart: 18,
+      quietEnd: 8,
+      timeZone: "UTC",
+    };
+    const local = Temporal.Instant.from(this.now).toZonedDateTimeISO(
+        preferences.timeZone,
+      ),
+      start = preferences.quietStart,
+      end = preferences.quietEnd;
+    const quiet =
+      start === end
+        ? false
+        : start < end
+          ? local.hour >= start && local.hour < end
+          : local.hour >= start || local.hour < end;
+    let next = local.with({
+      hour: end,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    });
+    if (quiet && Temporal.ZonedDateTime.compare(next, local) <= 0)
+      next = next.add({ days: 1 });
+    return {
+      notices,
+      preferences,
+      digest: {
+        state: quiet ? "QUIET_HOURS" : "AVAILABLE",
+        unreadCount: quiet ? 0 : notices.filter((n) => !n.seen).length,
+        nextAvailableAt: quiet ? next.toInstant().toString() : this.now,
+        timeZone: preferences.timeZone,
+      },
+      externalSending: false,
+    };
+  }
   async workspace(projectId?: string): Promise<Workspace> {
     const config = await this.config();
     const allProjects = await this.sources.projects();
@@ -948,8 +1120,17 @@ export class PromisoryService {
 
   async run(name: CommandName, raw: unknown): Promise<unknown> {
     switch (name) {
-      case "workspace.read":
-        return this.workspace(parseCommand(name, raw).projectId);
+      case "workspace.read": {
+        const workspace = await this.workspace(
+          parseCommand(name, raw).projectId,
+        );
+        // Reuses the workspace just read, so the nav count adds no source reads.
+        if (workspace.project)
+          workspace.inboxUnread = (
+            await this.inbox(workspace, workspace.project.id)
+          ).notices.filter((n) => !n.seen).length;
+        return workspace;
+      }
       case "connections.check":
         parseCommand(name, raw);
         return [
@@ -2201,124 +2382,10 @@ export class PromisoryService {
       }
       case "inbox.read": {
         const input = parseCommand(name, raw);
-        const workspace = await this.workspace(input.projectId);
-        const pref = await this.repo.get(
-          "inbox",
-          this.ctx.principalAccountId,
-          inboxSchema,
+        return this.inbox(
+          await this.workspace(input.projectId),
+          input.projectId,
         );
-        const notices = [];
-        for (const assessment of workspace.assessments) {
-          const agreement = activeVersion(
-            workspace.commitments.find(
-              (c) => c.value.id === assessment.commitmentId,
-            )!.value,
-          )!;
-          const related =
-            agreement.accountableOwnerAccountId ===
-              this.ctx.principalAccountId ||
-            workspace.projectState?.value.bindings.some((b) =>
-              bindingApplies(
-                b,
-                this.ctx,
-                this.now,
-                [input.projectId, agreement.id],
-                [
-                  "APPROVER",
-                  "CONTRIBUTOR",
-                  "OBSERVER",
-                  "DELIVERY_OWNER",
-                  "RELEASE_OWNER",
-                  "VERIFIER",
-                  "PRODUCT_OWNER",
-                  "SCRUM_FACILITATOR",
-                ],
-              ),
-            ) ||
-            assessment.paths.some((p) =>
-              p.nodeIds.some((id) =>
-                workspace.work.work.some(
-                  (w) =>
-                    w.id === id &&
-                    w.assigneeAccountId === this.ctx.principalAccountId,
-                ),
-              ),
-            );
-          if (!related) continue;
-          for (const impact of workspace.changeImpacts.filter(
-            (i) => i.commitmentId === assessment.commitmentId,
-          )) {
-            const id = await hash([
-              "CHANGE",
-              impact.commitmentId,
-              impact.signal.id,
-              impact.signal.observedAt,
-            ]);
-            notices.push({
-              id,
-              kind: "CHANGE" as const,
-              commitmentId: assessment.commitmentId,
-              reason: describeChange(impact, workspace),
-              evidenceSourceIds: [],
-              severity: assessment.health,
-              changedAt: impact.signal.observedAt,
-              seen: pref?.value.seen.includes(id) ?? false,
-            });
-          }
-          for (const reason of assessment.reasons) {
-            const id = await hash([
-              assessment.commitmentId,
-              assessment.commitmentVersion,
-              reason.code,
-              reason.evidenceSourceIds,
-            ]);
-            notices.push({
-              id,
-              kind: "FINDING" as const,
-              commitmentId: assessment.commitmentId,
-              reason: reason.explanation,
-              evidenceSourceIds: reason.evidenceSourceIds,
-              severity: assessment.health,
-              seen: pref?.value.seen.includes(id) ?? false,
-            });
-          }
-        }
-        const preferences = pref?.value ?? {
-          seen: [],
-          quietStart: 18,
-          quietEnd: 8,
-          timeZone: "UTC",
-        };
-        const local = Temporal.Instant.from(this.now).toZonedDateTimeISO(
-            preferences.timeZone,
-          ),
-          start = preferences.quietStart,
-          end = preferences.quietEnd;
-        const quiet =
-          start === end
-            ? false
-            : start < end
-              ? local.hour >= start && local.hour < end
-              : local.hour >= start || local.hour < end;
-        let next = local.with({
-          hour: end,
-          minute: 0,
-          second: 0,
-          millisecond: 0,
-        });
-        if (quiet && Temporal.ZonedDateTime.compare(next, local) <= 0)
-          next = next.add({ days: 1 });
-        return {
-          notices,
-          preferences,
-          digest: {
-            state: quiet ? "QUIET_HOURS" : "AVAILABLE",
-            unreadCount: quiet ? 0 : notices.filter((n) => !n.seen).length,
-            nextAvailableAt: quiet ? next.toInstant().toString() : this.now,
-            timeZone: preferences.timeZone,
-          },
-          externalSending: false,
-        };
       }
       case "inbox.markRead": {
         const input = parseCommand(name, raw);
