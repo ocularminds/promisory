@@ -445,6 +445,15 @@ export const commitmentSchema = z.strictObject({
   sourceReferences: z.array(sourceSchema).max(100),
   supersedesVersion: z.number().int().positive().optional(),
   sourceBasis: z.array(basisSchema).max(200).default([]),
+  /**
+   * Jira due date of each supporting item when the owner accepted an agreement
+   * with a slip budget. Slip is measured from here, so every later move,
+   * including edits made directly in Jira, consumes the same budget.
+   */
+  slipBaselines: z
+    .array(z.strictObject({ workId: id, dueDate: dateOnly.nullable() }))
+    .max(100)
+    .optional(),
 });
 export type CommitmentVersion = z.infer<typeof commitmentSchema>;
 export const effectSchema = z.strictObject({
@@ -477,6 +486,15 @@ export const proposalSchema = z.strictObject({
     .strictObject({
       delayDays: z.number().int().min(-3660).max(3660),
       budgetDays: z.number().int().min(0).max(30).optional(),
+      /** Present when a budget exists: the date slip is measured from. */
+      baselineDueDate: dateOnly.nullable().optional(),
+      baselineSource: z
+        .enum(["AGREEMENT", "APPLIED_HISTORY", "CURRENT"])
+        .optional(),
+      /** Slip already used before this change, and after it. */
+      consumedDays: z.number().int().min(-3660).max(3660).optional(),
+      totalSlipDays: z.number().int().min(-3660).max(3660).optional(),
+      remainingDays: z.number().int().min(-3660).max(3660).optional(),
       withinBudget: z.boolean(),
       exceedsCommitmentDeadline: z.boolean(),
     })
