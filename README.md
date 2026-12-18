@@ -35,12 +35,12 @@ These rules hold in every entry point: the workspace, the Jira issue panel, the 
 
 ## Status (18 December 2026)
 
-|                           |                                                                                                                                                                                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Live on the test site** | Jira and Confluence surfaces, Rovo agent, read-only MCP tools, change notices and outcome verification. A reviewed Jira date change has completed end to end with read-back. ([evidence](docs/evidence/2026-11-17-live-retake/README.md)) |
-| **Submitted**             | Codegeist 2026 entry on [Devpost](https://devpost.com/software/promisory). Marketplace version 4.3.0 is awaiting Atlassian review. ([submission links](docs/evidence/2026-11-16-release-rollout/submission-links.md))                     |
-| **Not yet available**     | Governed writes on customer sites: Apply is held until an execution service is set up for that site. The slip-budget authorization policy is still a draft ([policy](docs/authority/promisory-dci-policy.slip-budget-v1.draft.json)).     |
-| **Known limitation**      | The authority grant from the 18–19 November recovery test is still unresolved. It was issued before the fix that binds every grant to its expected effect. ([operator review](docs/authority/recovery-operator-review.md))                |
+|                           |                                                                                                                                                                                                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Live on the test site** | Jira and Confluence surfaces, Rovo agent, read-only MCP tools, change notices and outcome verification. A reviewed Jira date change has completed end to end with read-back. ([evidence](docs/evidence/2026-11-17-live-retake/README.md))                  |
+| **Submitted**             | Codegeist 2026 entry on [Devpost](https://devpost.com/software/promisory). Marketplace version 4.3.0 has passed Atlassian’s technical review; its listing is in review. ([submission links](docs/evidence/2026-11-16-release-rollout/submission-links.md)) |
+| **Not yet available**     | Governed writes on customer sites: Apply is held until an execution service is set up for that site. The slip-budget authorization policy is still a draft ([policy](docs/authority/promisory-dci-policy.slip-budget-v1.draft.json)).                      |
+| **Known limitation**      | The authority grant from the 18–19 November recovery test is still unresolved. It was issued before the fix that binds every grant to its expected effect. ([operator review](docs/authority/recovery-operator-review.md))                                 |
 
 ## How it works
 
