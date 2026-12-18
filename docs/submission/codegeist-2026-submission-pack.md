@@ -58,4 +58,5 @@ Say plainly, on screen or in narration: the test site has no Premium hierarchy a
 | Record and upload the public YouTube video (< 5 min) | Owner | Done (3 December, captioned) |
 | Update Devpost: pitch, story, App ID, install link, video, bonus, survey, eligibility, terms | Owner | Submitted; optional final edit with [v3](devpost/submission-v3.md) |
 | Deploy PRs #14 and #16 to the judge build; recapture the gallery | Owner | Deploying 18 December; see v3 §0 and §3 |
+| Record and publish the demo video for today's build; replace the demo field link | Owner | In progress; script in v3 §5 |
 | Final edits before 22 Dec 21:00 Stockholm | Owner | Open |

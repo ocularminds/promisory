@@ -4,7 +4,7 @@ Updated 18 December 2026 for the submitted Codegeist 2026 entry (<https://devpos
 
 [`devpost-story-applied.md`](../devpost-story-applied.md) records the story that is live today. v3 changes the pitch and the structure, not the evidence: every claim below comes from the live story, from recorded evidence, or from the build with PRs #14 and #16.
 
-## 0. This copy assumes the new build is deployed
+## 0. Everything judges see matches today's build
 
 v3 is written for the build that includes PRs #14 (workspace critique fixes) and #16 (cumulative slip budgets), deployed on 18 December. That build:
 - renames headings and filters ("Overview", "All commitments / Mine and my team’s / …");
@@ -12,7 +12,7 @@ v3 is written for the build that includes PRs #14 (workspace critique fixes) and
 - explains held changes;
 - shows slip-budget usage.
 
-The video and gallery show the 3 December build. Paste v3 only after the judge build is updated and its version is confirmed. Then recapture the gallery (§3).
+A new demo video is being recorded against this build (§5). Judges should see the same build in four places: the story, the gallery, the video and the judge installation. Paste v3 after the judge build is updated and its version is confirmed. Then replace the gallery (§3) and the video link (§6).
 
 ## 1. Tagline
 
@@ -92,8 +92,6 @@ The most useful thing to record is the **original** promise. Teams renegotiate d
 
 ### What's next for Promisory
 
-The app judges install is newer than our 3 December video. The flow is the same. Views are now named for the place ("Overview", "Reviews", "Inbox") and the filters for the people ("All commitments", "Mine and my team’s", "Touching my work", "Customer promises").
-
 Pilots with three design-partner teams (engineering delivery, product operations and customer success), measuring time to the first useful finding, notice lead time and promises kept against each team's own baseline. We are not claiming customer results yet.
 
 Before governed changes reach customer sites, three pieces of launch work remain: per-customer executor provisioning, the slip-budget authorization policy, and live verification of deletion after uninstall. Marketplace version 4.3.0 has passed Atlassian’s technical review, and its listing is in review. Publication is controlled manually.
@@ -108,10 +106,8 @@ Recapture these from the updated build on the test site, using test personas. Cr
 | `inbox-live.png` | Approver's inbox with a review request and a finding | "A reopened bug and a pending date change reach the right people in their Promisory inbox. Nothing is sent outside the app." |
 | `governed-recovery-live.png` | Review card with the slip check, then the applied result with read-back | "On our test site, an independently reviewed Jira date change is checked against its slip budget, applied and read back from Jira." |
 | `outcome-live.png` | Verification by the designated verifier | Keep: "The designated verifier accepts the agreed evidence. Jira status and the original commitment deadline remain separate." |
-| `requirements-readiness-live.png` | PRD revision, mapping and readiness gate | Keep the live caption |
+| `requirements-readiness-live.png` | PRD revision, mapping and readiness gate | Keep the live caption only if the recapture shows the same versions ("PRD revision 2, requirement mapping version 2 and readiness gate version 3"); otherwise update the numbers |
 | `lifecycle-live.png` | Product lifecycle with the planning context | Keep the live caption |
-
-If you can't recapture before the deadline, change the `governed-recovery-live` caption at least: "On our test site, an independently reviewed Jira date change completes, is read back from Jira and saves its authority record."
 
 ## 4. Testing instructions (judges)
 
@@ -123,10 +119,35 @@ If you can't recapture before the deadline, change the `governed-recovery-live` 
 
 Keep judge credentials **only** in Devpost's private testing field.
 
-## 5. Checklist before 22 December
+## 5. Demo video for today's build
+
+The target is about 3 minutes; Devpost allows up to 5. Record the installed judge or development build on the test site, using test accounts and labelled test records. Use the button and badge text exactly as it appears in today's build. The quoted labels below are copied from the code.
+
+| Time | Show | Narration intent |
+|---|---|---|
+| 0:00–0:20 | The launch epic drops from 100% to 92% when a blocking bug is reopened in Jira | The problem: a release looks nearly done while the promise behind it is about to break |
+| 0:20–0:45 | Confluence PRD → the Promisory agent in Rovo proposes a cited candidate; the owner accepts it | The agent drafts with citations; a person sets owner, deadline and acceptance |
+| 0:45–1:05 | **Overview**: the decision card (badge **At risk**, "Customer promise · …", owner and due date with time zone). Then the Jira issue panel → "Open this commitment" | The one decision that matters, reached from the engineer's bug in one click |
+| 1:05–1:20 | "Ask Promisory in Rovo": "What threatens this commitment?" The answer cites the blocking link | Same permission checks in Rovo as in the app |
+| 1:20–1:50 | "Compare recovery options" → pick a date → the slip check shows days used and days left → "Prepare exact proposal". The commitment then shows "Waiting for approval from …" | Recovery choices, the agreed slip budget, and a visible approval handoff |
+| 1:50–2:10 | Switch to the reviewer account: **Inbox** shows the review request → "Open review" → "Approve review" | Independent review; nothing is sent outside the app |
+| 2:10–2:30 | Back as the requester: "Apply reviewed change" → **Change verified**, with the Jira date read back. The commitment's agreed deadline is unchanged | Authority, one Jira write, read-back. The promise is not moved |
+| 2:30–2:45 | A held attempt: "Held. Nothing changed in Jira.", with what is missing and who can fix it | Saying no is part of the product |
+| 2:45–3:05 | "Verify acceptance evidence" → "Record verification" → **Outcome verified**. Then the promise ledger (kept by the original date) and "How Promisory decides" | Proof, not status |
+| 3:05–3:15 | Wordmark, "Keep every commitment connected.", install link and repository | — |
+
+Recording rules:
+- Record at 1080p and publish an English caption file (SRT).
+- Enlarge the cursor and turn off notifications.
+- Never show the "Dev" badge, other vendors' apps or real names.
+- If you use two test accounts operated by one person, say so in the description, as the 3 December video did.
+- State measured numbers only as "measured on our test site".
+
+## 6. Checklist before 22 December
 
 - [ ] Confirm the judge build includes PRs #14 and #16 (Forge shows the new version on the test site)
 - [ ] Paste the tagline and story
-- [ ] Recapture the gallery (§3), or at least update the `governed-recovery-live` caption
+- [ ] Recapture the whole gallery (§3) from today's build
 - [ ] Re-read the pitch in the live preview; the card truncates at about 140 characters on some layouts
-- [ ] Confirm the demo field still points to <https://www.youtube.com/watch?v=KiBMvIdfnn0>
+- [ ] Record the video for today's build (§5), publish it with captions, and replace the Codegeist demo field and the judges' testing instructions link (currently <https://www.youtube.com/watch?v=KiBMvIdfnn0>)
+- [ ] Watch the published video once in a signed-out browser, and check that its labels match the judge build

@@ -93,7 +93,7 @@ Measured at **982 characters**. Changes from the submitted text:
 |---|---|---|
 | Logo | 144×144 PNG | [`marketplace-logo.png`](assets/marketplace-logo.png) |
 | Banner | 1120×548 PNG | [`marketplace-banner-v2.png`](assets/marketplace-banner-v2.png): "See what's at risk. Act within limits. Prove delivery." |
-| Video | YouTube | Sent on 17 November: <https://www.youtube.com/watch?v=4-14LxhZySo> (2:19). The 3 December Codegeist demo <https://www.youtube.com/watch?v=KiBMvIdfnn0> (2:48) is newer and shows a hold, approval, read-back and authority receipt. Consider sending it through the ticket. |
+| Video | YouTube | Sent on 17 November: <https://www.youtube.com/watch?v=4-14LxhZySo> (2:19). A new demo of the 18 December build is being recorded ([script](devpost/submission-v3.md#5-demo-video-for-todays-build)). Send its link through the ticket once it is published, so the listing video matches today's build. |
 
 ---
 
@@ -178,7 +178,7 @@ To review on your own site:
 2. Create a commitment and link an issue; reopen a linked bug to see the change notice.
 3. Ask the Promisory agent in Rovo "What threatens this commitment?"
 The only write is a Jira due-date change. It needs an independent reviewer and the vendor's authorization service, which is configured per installation. On your site, Apply is held by design and the app says why.
-To see a successful governed change, use our dedicated test site; we will invite two separate reviewer accounts on request. A recording of a hold, approval, read-back and authority receipt: https://www.youtube.com/watch?v=KiBMvIdfnn0
+To see a successful governed change, use our dedicated test site; we will invite two separate reviewer accounts on request. A recording of a hold, approval, read-back and authority receipt: <link to the 18 December demo once published>
 ```
 
 ---
