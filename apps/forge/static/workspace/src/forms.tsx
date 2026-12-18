@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import {
@@ -15,10 +15,60 @@ import {
   Modal,
   FormField,
   ErrorSummary,
+  DismissButton,
   formValues,
   textValue,
   personLabel,
 } from "./components";
+
+/** Visible labels, so the error summary matches what people see. */
+const fieldLabels: Record<string, string> = {
+  title: "Commitment title",
+  outcome: "What must be true?",
+  beneficiary: "Beneficiary",
+  date: "Deadline date",
+  cutoff: "Local cutoff time",
+  zone: "Time zone",
+  acceptance: "Acceptance condition",
+  acceptanceRelease: "Exact Jira release version ID",
+  expectedValue: "Exact expected value",
+  valueAmount: "Value at stake",
+  valueBasis: "Value basis",
+  slipBudget: "Slip budget in days",
+};
+const requiredMessages: Record<string, string> = {
+  title: "Enter a commitment title.",
+  outcome: "Describe what must be true when this commitment is fulfilled.",
+  beneficiary: "Name who benefits from this commitment.",
+  date: "Choose a deadline date.",
+  cutoff: "Choose a local cutoff time.",
+  zone: "Choose a time zone.",
+  acceptance: "Add evidence someone can check.",
+};
+/** Map an agreement-schema path to the form control that sets it. */
+function fieldForPath(path: PropertyKey[]): string {
+  const [head, , leaf] = path.map(String);
+  if (head === "beneficiary") return "beneficiary";
+  if (head === "agreedDueAt") return "date";
+  if (head === "timeZone") return "zone";
+  if (head === "valueAtStake")
+    return path[1] === "basis" ? "valueBasis" : "valueAmount";
+  if (head === "slipBudgetDays") return "slipBudget";
+  if (head === "acceptance")
+    return leaf === "sourceIds"
+      ? "acceptanceRelease"
+      : leaf === "expectedState"
+        ? "expectedValue"
+        : "acceptance";
+  return head && head in fieldLabels ? head : "title";
+}
+function plainIssue(issue: z.core.$ZodIssue): string {
+  if (issue.code === "too_small")
+    return issue.minimum === 1 ? "is required." : "is too short or too small.";
+  if (issue.code === "too_big") return "is too long or too large.";
+  if (issue.code === "custom" && issue.message) return issue.message;
+  return "needs a valid value.";
+}
 
 export function CommitmentForm({
   workspace,
@@ -35,7 +85,17 @@ export function CommitmentForm({
     ? (record.value.draft ?? activeVersion(record.value))
     : undefined;
   const [error, setError] = useState(""),
+    [fieldErrors, setFieldErrors] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false);
+  // After a failed save, move focus to the first field that needs attention.
+  const focusFirst = useRef(false);
+  useEffect(() => {
+    if (!focusFirst.current) return;
+    focusFirst.current = false;
+    const first = Object.keys(fieldErrors)[0];
+    if (first) document.getElementById(first)?.focus();
+  }, [fieldErrors]);
+  const fieldError = (name: string) => fieldErrors[name];
   const [predicate, setPredicate] = useState(
     existing?.acceptance?.[0]?.predicate ?? "DESIGNATED_HUMAN_ACCEPTANCE",
   );
@@ -47,24 +107,38 @@ export function CommitmentForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     const data = formValues(event);
     setError("");
+    setFieldErrors({});
     setBusy(true);
+    const fail = (errors: Record<string, string>) => {
+      focusFirst.current = true;
+      setFieldErrors(errors);
+    };
     try {
       const title = textValue(data, "title"),
         owner = textValue(data, "owner");
-      const required: Record<string, string> = {
-        title: "Commitment title",
-        outcome: "Outcome",
-        beneficiary: "Beneficiary",
-        date: "Deadline date",
-        cutoff: "Local cutoff time",
-        zone: "Time zone",
-        acceptance: "Acceptance condition",
-      };
-      const missing = Object.entries(required)
-        .filter(([key]) => !textValue(data, key))
-        .map(([, label]) => label);
-      if (missing.length)
-        throw new Error(`Complete these fields: ${missing.join(", ")}.`);
+      const missing = [
+        "title",
+        "outcome",
+        "beneficiary",
+        "date",
+        "cutoff",
+        "zone",
+        "acceptance",
+      ].filter((key) => !textValue(data, key));
+      if (missing.length) {
+        fail(
+          Object.fromEntries(
+            missing.map((key) => [key, requiredMessages[key]!]),
+          ),
+        );
+        return;
+      }
+      if (textValue(data, "valueAmount") && !textValue(data, "valueBasis")) {
+        fail({
+          valueBasis: "Value basis: choose what the stated value represents.",
+        });
+        return;
+      }
       const due = deadlineFromLocal(
         textValue(data, "date"),
         textValue(data, "cutoff"),
@@ -100,10 +174,6 @@ export function CommitmentForm({
             }
           : {}),
       };
-      if (textValue(data, "valueAmount") && !textValue(data, "valueBasis"))
-        throw new Error(
-          "Value basis: choose what the stated value represents.",
-        );
       const draft = agreementSchema.parse({
         title,
         outcome: textValue(data, "outcome"),
@@ -137,17 +207,21 @@ export function CommitmentForm({
       await onSave(draft);
       onClose();
     } catch (error) {
-      setError(
-        error instanceof z.ZodError
-          ? error.issues
-              .map((i) => `${i.path.join(".") || "Deadline"}: ${i.message}`)
-              .join("\n")
-          : error instanceof RangeError
-            ? "Choose a valid, unambiguous local date, cutoff time, and IANA time zone. Daylight-saving gaps and overlaps need another explicit time."
-            : error instanceof Error
-              ? error.message
-              : "Check the required fields.",
-      );
+      if (error instanceof z.ZodError) {
+        const errors: Record<string, string> = {};
+        for (const issue of error.issues) {
+          const field = fieldForPath(issue.path);
+          errors[field] ??= `${fieldLabels[field]} ${plainIssue(issue)}`;
+        }
+        fail(errors);
+      } else if (error instanceof RangeError)
+        fail({
+          date: "Choose a valid, unambiguous local date, cutoff time, and IANA time zone. Daylight-saving gaps and overlaps need another explicit time.",
+        });
+      else
+        setError(
+          error instanceof Error ? error.message : "Check the required fields.",
+        );
     } finally {
       setBusy(false);
     }
@@ -162,12 +236,26 @@ export function CommitmentForm({
         agreement before it becomes active.
       </p>
       <form noValidate onSubmit={submit}>
-        {error && <ErrorSummary message={error} />}
+        {(error || Object.keys(fieldErrors).length > 0) && (
+          <ErrorSummary
+            message={error}
+            autoFocus={!!error}
+            items={Object.entries(fieldErrors).map(([field, message]) => ({
+              field,
+              message,
+            }))}
+          />
+        )}
         <p className="required-legend">
           <span aria-hidden="true">*</span> Required
         </p>
         <h3 className="form-section">Outcome</h3>
-        <FormField name="title" label="Commitment title" required>
+        <FormField
+          name="title"
+          error={fieldError("title")}
+          label="Commitment title"
+          required
+        >
           <input
             id="title"
             name="title"
@@ -179,6 +267,7 @@ export function CommitmentForm({
         </FormField>
         <FormField
           name="outcome"
+          error={fieldError("outcome")}
           label="What must be true?"
           hint="Describe the outcome someone can verify."
           required
@@ -233,7 +322,12 @@ export function CommitmentForm({
               <option value="CUSTOMER">Customer</option>
             </select>
           </FormField>
-          <FormField name="beneficiary" label="Beneficiary" required>
+          <FormField
+            name="beneficiary"
+            error={fieldError("beneficiary")}
+            label="Beneficiary"
+            required
+          >
             <input
               id="beneficiary"
               name="beneficiary"
@@ -244,7 +338,12 @@ export function CommitmentForm({
           </FormField>
         </div>
         <div className="form-grid three">
-          <FormField name="date" label="Deadline date" required>
+          <FormField
+            name="date"
+            error={fieldError("date")}
+            label="Deadline date"
+            required
+          >
             <input
               type="date"
               id="date"
@@ -253,7 +352,12 @@ export function CommitmentForm({
               required
             />
           </FormField>
-          <FormField name="cutoff" label="Local cutoff time" required>
+          <FormField
+            name="cutoff"
+            error={fieldError("cutoff")}
+            label="Local cutoff time"
+            required
+          >
             <input
               type="time"
               id="cutoff"
@@ -262,7 +366,12 @@ export function CommitmentForm({
               required
             />
           </FormField>
-          <FormField name="zone" label="Time zone" required>
+          <FormField
+            name="zone"
+            error={fieldError("zone")}
+            label="Time zone"
+            required
+          >
             <input
               id="zone"
               name="zone"
@@ -282,6 +391,7 @@ export function CommitmentForm({
         <FormField
           required
           name="acceptance"
+          error={fieldError("acceptance")}
           label="Acceptance condition"
           hint="Name the exact qualifying evidence. Closing an unrelated issue does not fulfill a promise."
         >
@@ -337,6 +447,7 @@ export function CommitmentForm({
         {predicate === "QUALIFYING_RELEASE" && (
           <FormField
             name="acceptanceRelease"
+            error={fieldError("acceptanceRelease")}
             label="Exact Jira release version ID"
           >
             <input
@@ -378,7 +489,11 @@ export function CommitmentForm({
                   <option value="targetDate">Target calendar date</option>
                 </select>
               </FormField>
-              <FormField name="expectedValue" label="Exact expected value">
+              <FormField
+                name="expectedValue"
+                error={fieldError("expectedValue")}
+                label="Exact expected value"
+              >
                 <input
                   id="expectedValue"
                   name="expectedValue"
@@ -399,6 +514,7 @@ export function CommitmentForm({
         <div className="form-grid three">
           <FormField
             name="valueAmount"
+            error={fieldError("valueAmount")}
             label="Value at stake (optional)"
             hint="Only a value someone has actually stated. Leave empty if unknown."
           >
@@ -425,7 +541,11 @@ export function CommitmentForm({
               ))}
             </select>
           </FormField>
-          <FormField name="valueBasis" label="Value basis">
+          <FormField
+            name="valueBasis"
+            error={fieldError("valueBasis")}
+            label="Value basis"
+          >
             <select
               id="valueBasis"
               name="valueBasis"
@@ -442,6 +562,7 @@ export function CommitmentForm({
         </div>
         <FormField
           name="slipBudget"
+          error={fieldError("slipBudget")}
           label="Slip budget in days (optional)"
           hint="Supporting Jira dates may move later by up to this many days, without passing the promise date, before a change needs escalation."
         >
@@ -526,9 +647,7 @@ export function CommitmentForm({
           </fieldset>
         )}
         <div className="form-actions">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
+          <DismissButton />
           <button className="primary" disabled={busy}>
             {busy ? "Saving draft…" : "Save draft for owner acceptance"}
           </button>
@@ -573,12 +692,10 @@ export function CommandForm({
           }
         }}
       >
-        {error && <ErrorSummary message={error} />}
+        {error && <ErrorSummary message={error} autoFocus />}
         <div className="form-body">{children}</div>
         <div className="form-actions">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
+          <DismissButton />
           <button className="primary" disabled={busy}>
             {busy ? "Saving…" : button}
           </button>

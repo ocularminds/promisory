@@ -37,14 +37,18 @@ test("example mode is explicit and role and search filters keep empty states tru
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Customer promises", exact: true })
+    .click();
   await expect(
     page.getByRole("button", {
       name: "Publish reconciliation export",
       exact: true,
     }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Engineer", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Touching my work", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "No commitments in this view" }),
   ).toBeVisible();
@@ -61,7 +65,7 @@ test("example mode is explicit and role and search filters keep empty states tru
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
-test("invalid input preserves the draft, error focus is visible, and only owner acceptance activates it", async ({
+test("invalid input preserves the draft, focuses the first invalid field, and only owner acceptance activates it", async ({
   page,
 }) => {
   await page.goto("/?mode=example");
@@ -73,7 +77,15 @@ test("invalid input preserves the draft, error focus is visible, and only owner 
   await dialog
     .getByRole("button", { name: "Save draft for owner acceptance" })
     .click();
-  await expect(dialog.getByRole("alert")).toBeFocused();
+  // The summary links each problem; focus moves to the first invalid field.
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Describe what must be true",
+  );
+  await expect(dialog.getByLabel("What must be true?")).toBeFocused();
+  await expect(dialog.getByLabel("What must be true?")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   await expect(dialog.getByLabel("Commitment title")).toHaveValue(
     "Verify the pilot outcome",
   );
@@ -131,9 +143,21 @@ test("review is independent and example execution stays held without an external
     .click();
   await page.getByLabel("Proposed Jira due date").fill("2026-11-23");
   await page.getByRole("button", { name: "Prepare exact proposal" }).click();
+  // The preparer stays on the commitment and sees who must review.
+  await expect(page.locator(".proposal-status")).toContainText(
+    "Waiting for Jon Bell",
+  );
+  await page.getByRole("button", { name: "View in Reviews" }).click();
   await expect(
     page.getByRole("button", { name: "Approve review" }),
   ).toBeDisabled();
+  // Apply is not offered as the next step before an independent approval.
+  await expect(
+    page.getByRole("button", { name: "Apply reviewed change" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Waiting for approval from Jon Bell", { exact: false }),
+  ).toBeVisible();
   await page.getByLabel("Example actor").selectOption("jon");
   await page.getByRole("button", { name: "Approve review" }).click();
   await page.getByLabel("Example actor").selectOption("maya");
@@ -141,9 +165,16 @@ test("review is independent and example execution stays held without an external
   await expect(
     page.getByText("Authorization unavailable.", { exact: false }),
   ).toBeVisible();
+  // Held names what is missing and who can fix it, and offers no blind retry.
+  const held = page.locator(".held-panel");
+  await expect(held).toContainText("Nothing changed in Jira");
+  await expect(held).toContainText("Who can fix it");
   await expect(
-    page.getByRole("button", { name: "Attempt recorded" }),
-  ).toBeDisabled();
+    held.getByRole("button", { name: "Open Connections" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Apply reviewed change" }),
+  ).toHaveCount(0);
   await expect(page.getByText("Change verified", { exact: true })).toHaveCount(
     0,
   );
@@ -171,12 +202,12 @@ test("PRD drift invalidates the accepted gate while retaining the recorded revie
   ).toBeDisabled();
   await expect(page.getByText("Gate accepted", { exact: true })).toHaveCount(0);
   await page
-    .getByText("Gate versions & reviews · 1 versions", { exact: true })
+    .getByText("Gate versions & reviews · 1 version", { exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Gate version 1", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText(/^Jon Bell · accept ·/)).toBeVisible();
+  await expect(page.getByText(/^Accepted by Jon Bell ·/)).toBeVisible();
   await captureTop(page, "requirement-drift.png");
 });
 test("native story, task and bug remain peers and a bug traces its explicit blocking path", async ({
@@ -244,7 +275,7 @@ test("desktop and narrow layouts have no serious accessibility failures or page 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?mode=example");
   await expect(
-    page.getByRole("heading", { name: "Every promise, connected." }),
+    page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(
@@ -313,7 +344,7 @@ test("200 percent equivalent viewport keeps the form and its submit control reac
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4173/?mode=example");
   await expect(
-    page.getByRole("heading", { name: "Every promise, connected." }),
+    page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -557,11 +588,15 @@ test("perspectives change the decision emphasis and incomplete context gives a r
     page.getByText("No supporting work linked").first(),
   ).toBeVisible();
   await expect(page.locator("th .th-note")).toHaveText("Europe/Stockholm");
-  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Customer promises", exact: true })
+    .click();
   await expect(
-    page.getByText("CUSTOMER PROMISE · NORTHSTAR RETAIL"),
+    page.getByText("Customer promise · Northstar Retail"),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Manager", exact: true }).click();
+  await page
+    .getByRole("button", { name: "All commitments", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Launch merchant onboarding", exact: true })
     .click();
@@ -575,7 +610,10 @@ test("perspectives change the decision emphasis and incomplete context gives a r
     .getByRole("navigation", { name: "Workspace" })
     .getByRole("button", { name: "Evidence" })
     .click();
-  await expect(page.getByText("Source read").first()).toBeVisible();
+  // An unverified source read is neutral, never a reassuring green state.
+  const read = page.locator(".badge", { hasText: "Source read" }).first();
+  await expect(read).toBeVisible();
+  await expect(read).not.toHaveClass(/success/);
   await expect(page.getByText("Not verified", { exact: true })).toHaveCount(0);
 });
 test("narrow screens use a menu instead of a clipped tab strip", async ({
@@ -595,7 +633,7 @@ test("narrow screens use a menu instead of a clipped tab strip", async ({
     .getByRole("button", { name: "Inbox" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Only the relevant changes." }),
+    page.getByRole("heading", { name: "Inbox", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Menu · Inbox/ }),
@@ -630,7 +668,103 @@ test("the commitment form groups sections, marks required fields and asks for a 
     .getByRole("button", { name: "Save draft for owner acceptance" })
     .click();
   await expect(
-    dialog.getByText(/choose what the stated value represents/),
+    dialog.getByText(/choose what the stated value represents/).first(),
   ).toBeVisible();
+  await expect(dialog.getByLabel("Value basis")).toBeFocused();
   expect((await axe(page)).violations).toEqual([]);
+});
+
+test("closing a dialog with entered values asks before discarding them", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  await page
+    .getByRole("button", { name: "+ New commitment", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Commitment title").fill("A long draft");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Keep editing" }),
+  ).toBeFocused();
+  expect((await axe(page)).violations).toEqual([]);
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(dialog.getByLabel("Commitment title")).toHaveValue(
+    "A long draft",
+  );
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog.getByRole("button", { name: "Discard changes" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+test("on a narrow screen the full-screen commitment scrolls to its actions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?mode=example");
+  await page
+    .getByRole("button", { name: "Launch merchant onboarding", exact: true })
+    .click();
+  const detail = page.locator(".overview-grid > .detail");
+  expect((await detail.boundingBox())!.height).toBeLessThanOrEqual(844);
+  await detail
+    .getByRole("button", { name: "Compare recovery options" })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("a prepared proposal reaches the approver's inbox and the nav counts it", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  await page
+    .getByRole("button", { name: "Launch merchant onboarding", exact: true })
+    .click();
+  await page
+    .locator(".detail")
+    .getByRole("button", { name: "Compare recovery options" })
+    .click();
+  await page.getByLabel("Proposed Jira due date").fill("2026-11-23");
+  await page.getByRole("button", { name: "Prepare exact proposal" }).click();
+  await expect(page.locator(".proposal-status")).toContainText(
+    "no email is sent",
+  );
+  await page.getByLabel("Example actor").selectOption("jon");
+  const nav = page.getByRole("navigation", { name: "Workspace" });
+  await expect(
+    nav.getByRole("button", { name: /^Inbox\s+\d+ unread$/ }),
+  ).toBeVisible();
+  await nav.getByRole("button", { name: /^Inbox/ }).click();
+  await expect(
+    page.getByText("Review the proposed Jira date change for MX-121."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open review" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "Approve review" }),
+  ).toBeEnabled();
+  expect((await axe(page)).violations).toEqual([]);
+});
+test("commitments sort by column and the view is linkable", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example");
+  await page.getByRole("button", { name: /^Agreed deadline/ }).click();
+  const titles = page.locator(".commitments tbody tr .title-link");
+  await expect(titles.first()).toHaveText("Verify settlement status page");
+  await expect(
+    page.locator("th", {
+      has: page.getByRole("button", { name: /^Agreed deadline/ }),
+    }),
+  ).toHaveAttribute("aria-sort", "ascending");
+  await page.getByLabel("Search commitments").fill("support");
+  await expect(page).toHaveURL(/q=support/);
+  await page.goto("/?mode=example&commitment=PM-102");
+  await expect(
+    page.getByRole("heading", {
+      name: "Publish reconciliation export",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByLabel("Search commitments")).toBeFocused();
 });

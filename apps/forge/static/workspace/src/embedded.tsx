@@ -6,6 +6,8 @@ export function EmbeddedView({
   client,
   workspace,
   onExpand,
+  onOpen,
+  onError,
   onRefresh,
   onProject,
   error,
@@ -14,6 +16,9 @@ export function EmbeddedView({
   client: Client;
   workspace: Workspace;
   onExpand: () => void;
+  /** Open the full workspace on one commitment. */
+  onOpen: (commitmentId: string) => void;
+  onError: (message: string) => void;
   onRefresh: () => void;
   onProject: (id: string) => void;
   error: string;
@@ -67,19 +72,22 @@ export function EmbeddedView({
           : "Commitments & lifecycle"}
       </h1>
       <div className="button-row">
-        <label>
-          Project{" "}
-          <select
-            value={workspace.project?.id ?? ""}
-            onChange={(e) => onProject(e.target.value)}
-          >
-            {workspace.projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* The issue already fixes its project; only page views may span projects. */}
+        {surface.kind === "PAGE" && workspace.projects.length > 1 && (
+          <label>
+            Jira project{" "}
+            <select
+              value={workspace.project?.id ?? ""}
+              onChange={(e) => onProject(e.target.value)}
+            >
+              {workspace.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button onClick={onRefresh} disabled={loading}>
           Refresh evidence
         </button>
@@ -108,29 +116,65 @@ export function EmbeddedView({
           return (
             <article className="card" key={c.id}>
               <div className="section-heading">
-                <h2>{c.title}</h2>
+                <h2>
+                  <button
+                    className="text-button title-link"
+                    onClick={() => onOpen(a.commitmentId)}
+                  >
+                    {c.title}
+                  </button>
+                </h2>
                 <Badge state={a.health} />
               </div>
               <p>
                 {workspace.people.find(
                   (p) => p.accountId === c.accountableOwnerAccountId,
-                )?.displayName ?? "Owner unavailable"}{" "}
+                )?.displayName ?? "Owner unavailable with your access"}{" "}
                 · <DateDisplay instant={c.agreedDueAt} zone={c.timeZone} />
               </p>
               {a.reasons.map((r) => (
                 <p key={r.code}>{r.explanation}</p>
               ))}
+              {a.paths
+                .filter(
+                  (p) =>
+                    surface.kind !== "ISSUE" ||
+                    p.nodeIds.includes(work?.id ?? ""),
+                )
+                .slice(0, 3)
+                .map((p) => (
+                  <p key={p.id} className="path">
+                    {p.nodeIds
+                      .map(
+                        (id) =>
+                          workspace.work.work.find((w) => w.id === id)
+                            ?.displayKey ??
+                          (id === a.commitmentId ? "this commitment" : null),
+                      )
+                      .filter(Boolean)
+                      .join(" → ")}
+                  </p>
+                ))}
               <p className="muted">
-                {(() => {
-                  const count = a.paths.filter(
-                    (p) =>
-                      surface.kind !== "ISSUE" ||
-                      p.nodeIds.includes(work?.id ?? ""),
-                  ).length;
-                  return `${count} confirmed ${count === 1 ? "path" : "paths"}`;
-                })()}{" "}
-                · Coverage {a.coverage.toLowerCase()}
+                Coverage {a.coverage.toLowerCase()} · checked from records you
+                can access
               </p>
+              <div className="button-row">
+                <button onClick={() => onOpen(a.commitmentId)}>
+                  Open this commitment
+                </button>
+                {client.askRovo && (
+                  <button
+                    onClick={() =>
+                      void client.askRovo!(
+                        `Explain the impact on the commitment "${c.title}" and cite current evidence.`,
+                      ).catch((e) => onError(String(e)))
+                    }
+                  >
+                    Ask about this commitment
+                  </button>
+                )}
+              </div>
             </article>
           );
         })

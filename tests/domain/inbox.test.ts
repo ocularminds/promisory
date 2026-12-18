@@ -3,6 +3,7 @@ import {
   PromisoryService,
   Repository,
   UnconfiguredExecutor,
+  type Workspace,
 } from "@promisory/domain";
 import { createExample, exampleContext } from "@promisory/test-fixtures";
 
@@ -97,5 +98,67 @@ describe("current-access inbox and local quiet digest", () => {
         timeZone: "Unspecified",
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("review requests reach designated approvers in the app inbox", () => {
+  it("lists an open proposal for an approver, never for its preparer, and drops it once reviewed", async () => {
+    const f = await createExample();
+    await f.service.run("proposal.prepare", {
+      commitmentId: "PM-101",
+      expectedRevision: (
+        (await f.service.run("workspace.read", {
+          projectId: "10000",
+        })) as Workspace
+      ).commitments.find((c) => c.value.id === "PM-101")!.revision,
+      issueId: "121",
+      desiredDueDate: "2026-11-23",
+      alternative: "REPAIR",
+    });
+    type Notice = {
+      kind: string;
+      commitmentId: string;
+      expiresAt?: string;
+      proposedDueDate?: string;
+      observedAt?: string;
+    };
+    const requests = async (who: string) =>
+      (
+        (await f.as(who).run("inbox.read", { projectId: "10000" })) as {
+          notices: Notice[];
+        }
+      ).notices.filter((n) => n.kind === "REVIEW_REQUEST");
+    expect(await requests("maya")).toHaveLength(0);
+    const forJon = await requests("jon");
+    expect(forJon).toHaveLength(1);
+    expect(forJon[0]).toMatchObject({
+      commitmentId: "PM-101",
+      proposedDueDate: "2026-11-23",
+    });
+    expect(forJon[0]!.expiresAt).toBeTruthy();
+    const workspace = (await f.as("jon").run("workspace.read", {
+      projectId: "10000",
+    })) as Workspace;
+    expect(workspace.inboxUnread).toBeGreaterThan(0);
+    const record = workspace.commitments.find((c) => c.value.id === "PM-101")!;
+    const proposal = record.value.proposals[0]!;
+    await f.as("jon").run("review.record", {
+      commitmentId: "PM-101",
+      expectedRevision: record.revision,
+      proposalId: proposal.id,
+      intentHash: proposal.intentHash,
+      disposition: "APPROVE",
+      note: "Approved for the displayed exact effect.",
+    });
+    expect(await requests("jon")).toHaveLength(0);
+  });
+  it("dates each finding with the assessment that confirmed it", async () => {
+    const f = await createExample();
+    const inbox = (await f.service.run("inbox.read", {
+      projectId: "10000",
+    })) as { notices: Array<{ kind: string; observedAt?: string }> };
+    const findings = inbox.notices.filter((n) => n.kind === "FINDING");
+    expect(findings.length).toBeGreaterThan(0);
+    expect(findings.every((n) => !!n.observedAt)).toBe(true);
   });
 });
