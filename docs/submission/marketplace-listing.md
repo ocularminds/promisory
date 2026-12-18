@@ -1,8 +1,14 @@
 # Promisory · Atlassian Marketplace listing copy
 
-Prepared 16 November 2026. **Nothing has been submitted.** Field limits come from Atlassian's *Building your presence on Marketplace* and *Privacy and Security tab* pages, checked on 16 Nov 2026; the character counts in brackets were measured. Items marked **OWNER** need verified business, legal or infrastructure facts that must not be invented. Items marked ⟦VERIFY⟧ depend on live evidence from `docs/runbooks/release-acceptance.md`.
+Updated 18 December 2026.
 
-Voice: calm and precise. Say what changes for the team and back it with something the product does. No superlatives, no invented ROI, no implication that Atlassian built or endorses the app. Never put an Atlassian product name first in the app name.
+**Status.** App 261938314, *Promisory for Jira*, partner Decionis Inc. Version **4.3.0** is pending approval on review ticket [ECOHELP-188076](https://ecosystem.atlassian.net/servicedesk/customer/portal/34/ECOHELP-188076). The earlier submission was [ECOHELP-186301](https://ecosystem.atlassian.net/browse/ECOHELP-186301). Publication is manual. The Privacy & Security answers were submitted on 3 December (§8).
+
+**How to change the listing.** The listing editor is locked while approval is pending. Rows marked **CHANGE** differ from the submitted listing. Send them to Atlassian through the review ticket, as was done for the 17 November media update. That is an owner action. Character counts in brackets were measured.
+
+**Voice.** Calm and precise. Say what changes for the team and back it with something the product does. No superlatives, no invented ROI, and nothing implying that Atlassian built or endorses the app. Never put an Atlassian product name first in the app name.
+
+**Claims rule.** Describe only what a customer can switch on today. Governed Jira writes run only on the bound test installation. Customer executor provisioning is launch work ([ADR 0021](../decisions/0021-production-origin-and-journal-retention.md)). The slip-budget authorization policy is an unpublished draft ([policy](../authority/promisory-dci-policy.slip-budget-v1.draft.json)). On every other site, Apply is held and the app says why.
 
 ---
 
@@ -11,37 +17,37 @@ Voice: calm and precise. Say what changes for the team and back it with somethin
 | Field | Limit | Copy |
 |---|---|---|
 | **App name** | 60 | `Promisory for Jira` [18] |
-| Alternative name | 60 | `Promisory: Delivery Commitments for Jira` [40]. Use only if search tests show "commitments" is a term buyers type. |
 | **Tagline** | 130 | `See which promises a Jira change puts at risk, act within agreed limits, and prove delivery against the original commitment.` [124] |
-| **Summary** (legacy; shown in search) | 250 | `Promisory links customer and launch commitments to real Jira work, owners and PRD requirements. When a bug, link or requirement changes, see what is at risk and who can act, recover within agreed limits, and verify delivery.` [224] |
+| **Summary** (shown in search) · **CHANGE** | 250 | `Know when a Jira change threatens a customer or launch promise, who can act, and whether the promise was kept. Linked to your real Jira hierarchy, owners and PRD requirements.` [175] |
 
-The rules forbid the words *Atlassian, plugin, beta, add-on* and *app* in the name, and the name must not start with *Jira* (for example, not "Jira Promisory").
+The summary now leads with the customer's problem rather than the mechanism. The submitted text began "Promisory links customer and launch commitments to real Jira work…".
+
+The rules forbid the words *Atlassian, plugin, beta, add-on* and *app* in the name, and the name must not start with *Jira*.
 
 ---
 
 ## 2. Highlights (exactly three)
 
-Screenshot: 1840×900 PNG. Cropped image: 580×330 PNG, the area shown on the details page. Capture on the test site with test personas, as in `devpost/submission-v2.md` §5. Do not include Atlassian logos you have edited, other vendors' apps, real names or the "Dev" badge.
+The current media is the 17 November installed-app set: `inbox-live`, `governed-recovery-live` and `outcome-live`, with 580×330 previews ([media package](assets/ui-retake-2026-11-17)). PRs #14 and #16 were deployed on 18 December and rename headings and filters, so recapture all three from the updated build. Do not include edited Atlassian logos, other vendors' apps, real names or the "Dev" badge.
 
 ### Highlight 1: Spot risk the moment work changes
 
 - **Title** [50]: `See what a change puts at risk` [30]
 - **Summary** [220]: `Reopen a bug, add a blocking link or edit a PRD section, and Promisory shows which commitments are affected, the owners who can act and any stated value at stake, filtered to what each person may see.` [200]
-- **Screenshot:** overview with the *What changed* card, the promise ledger and one commitment marked At risk. **Cropped:** the What changed card next to the At risk row.
 - **Caption** [220]: `A reopened bug on the delivery path immediately shows the customer promise it threatens, its owner and the value stated when the promise was agreed.` [148]
 
-### Highlight 2: Recover without breaking trust
+### Highlight 2: Recover without breaking trust · **CHANGE**
 
-- **Title**: `Recover within agreed limits` [28]
-- **Summary**: `Compare repair, scope and renegotiation options. Small, reviewed date changes inside an agreed slip budget are authorized and applied to Jira; larger ones are held with the reason. The original promise is kept.` [210]
-- **Screenshot:** the review panel showing an applied change with Jira read-back, next to a held change. **Cropped:** the two result states.
-- **Caption**: `An independently reviewed date change inside the budget completes and is read back from Jira. A larger slip waits for the right approver.` [137]
+The submitted text promised that "small, reviewed date changes inside an agreed slip budget are authorized and applied to Jira". A customer cannot get that today. Replace it with:
+
+- **Title**: `Recover with an independent review` [34]
+- **Summary**: `Compare repair, scope and renegotiation options. Every Jira date change needs an independent reviewer, slip budgets show what is used and left, and the original promise stays on record.` [185]
+- **Caption**: `On our test site, a reviewed date change is authorized, applied and read back from Jira. Elsewhere it is held, with the reason, until governed execution is set up.` [163]
 
 ### Highlight 3: Prove delivery, not just status
 
 - **Title**: `Prove the promise was kept` [26]
 - **Summary**: `A closed ticket is not a delivered outcome. Verify each commitment against its agreed conditions, track promises kept by their original date, and keep later regressions visible.` [177]
-- **Screenshot:** outcome verification with a linked deployment shown as candidate evidence. **Cropped:** the acceptance condition and its verifier.
 - **Caption**: `The designated verifier accepts the agreed evidence. A linked deployment supports the decision; it does not replace it.` [119]
 
 ### Additional screenshots (up to 5 per highlight; captions ≤ 220)
@@ -51,92 +57,67 @@ Screenshot: 1840×900 PNG. Cropped image: 580×330 PNG, the area shown on the de
 | H1 | Jira issue panel on the bug | `From the engineer's bug: the commitment it blocks, the path to it and who to coordinate with.` [93] |
 | H1 | Rovo turning a PRD into candidates | `Ask the Promisory agent in Rovo to turn a PRD into candidate commitments, each cited to the exact section. People confirm the owner and date.` [141] |
 | H1 | Work map with the typed path | `Your real Jira hierarchy: stories, tasks and bugs stay peers, and blocking links are shown as dependencies, not invented parents.` [129] |
-| H2 | Recovery comparison | `Repair the blocker, reduce scope or renegotiate the promise. Changing an engineering date never silently changes the commitment.` [128] |
+| H2 | Recovery comparison with the slip check | `Repair the blocker, reduce scope or renegotiate the promise. The slip check shows how much of the agreed budget a date change uses.` [130] |
 | H3 | Promise ledger | `Project-level reliability against original dates, notice before a slip and the stated value at risk. No individual rankings.` [124] |
 | H3 | Confluence macro on the PRD | `The PRD shows which commitments rely on it and whether the latest edit still applies to the release-readiness review.` [117] |
 
 ---
 
-## 3. More details (≤ 1000 characters; bullets, links and line breaks allowed)
+## 3. More details (≤ 1000 characters) · **CHANGE**
 
 ```
-Promisory is for software teams that promise outcomes to customers, launches and other teams, and deliver them in Jira and Confluence.
+For software teams that promise outcomes to customers, launches and other teams, and deliver them in Jira and Confluence.
 
 • Commitments with one accountable owner, a deadline in an explicit time zone and checkable acceptance conditions
 • Works with your configured Jira hierarchy; initiatives without native levels appear as labelled planning links
 • Versioned PRD requirements: an edit to the relevant section flags the affected commitments and readiness reviews
-• Rovo agent and MCP tools that explain impact and draft proposals, but cannot approve or execute them
-• Optional governed Jira date changes with independent review, institutional authorization and read-back
-• Every view, answer and export rechecks the user's current Jira and Confluence access
-• Teamwork Graph context stays inside Atlassian
+• Rovo agent and read-only MCP tools that explain and draft, but cannot approve or apply
+• Independent review for every Jira date change, with slip budgets measured from the agreed date
+• Leaders see promises kept by the original date and how early customers were warned, per project, never per person
+• Every view, answer and export rechecks the user's current access; Teamwork Graph context stays inside Atlassian
 
-Documentation: <OWNER: docs URL>
-Support: <OWNER: support URL>
+Documentation: https://github.com/ocularminds/promisory#readme
+Support: https://decionis.com/contact
 ```
 
-Measured at **884 characters** with the two placeholders. Re-count after inserting the real URLs and trim the last bullet if it goes over 1000.
+Measured at **982 characters**. Changes from the submitted text:
+- Governed apply is no longer listed as a feature.
+- A line for the buyer (leadership reliability) is added.
+- The draft URL placeholders are replaced with the published README and contact page. Confirm that these match the documentation and support URLs already saved in the listing.
 
 ---
 
 ## 4. Visual assets
 
-| Asset | Spec | Source / direction |
+| Asset | Spec | Current file |
 |---|---|---|
-| Logo | 144×144 PNG, transparent or chiclet | Export `packages/design-system/brand/promisory-mark.svg` at 144 px. The mark alone, with no wordmark and no Atlassian elements |
-| Banner | 1120×548 PNG (shown in the in-product app browser) | Navy `#102D46` background. Left: mark plus "Promisory for Jira". Right: "See what's at risk. Act within limits. Prove delivery." Bottom: "by <OWNER: partner name>". Typefaces Manrope and Inter (local OFL files). Contrast checked against `brand/contrast-report.json` |
-| Video (optional) | YouTube, 30 s or less recommended | Cut-down of the Devpost video: problem (5 s) → reopened bug shows the at-risk promise (8 s) → reviewed slip completes, a larger one is held (10 s) → verification (5 s) → logo (2 s). Show the app in use; no stock footage |
+| Logo | 144×144 PNG | [`marketplace-logo.png`](assets/marketplace-logo.png) |
+| Banner | 1120×548 PNG | [`marketplace-banner-v2.png`](assets/marketplace-banner-v2.png): "See what's at risk. Act within limits. Prove delivery." |
+| Video | YouTube | Sent on 17 November: <https://www.youtube.com/watch?v=4-14LxhZySo> (2:19). The 3 December Codegeist demo <https://www.youtube.com/watch?v=KiBMvIdfnn0> (2:48) is newer and shows a hold, approval, read-back and authority receipt. Consider sending it through the ticket. |
 
 ---
 
 ## 5. Categories and keywords
 
-The categorization system changes over time, so pick categories in the form. Suggested intent:
-- Primary: **Project management** (delivery or release management if offered)
-- Secondary: **Reporting** or **Workflow** (governance, approvals)
+- Primary: **Project management** (or delivery/release management if offered)
+- Secondary: **Reporting** or **Workflow**
 
-Search terms to work into copy (the form has no keyword field): commitments, delivery risk, release readiness, PRD traceability, dependencies, customer promises, governed changes, Rovo agent.
+Search terms to work into copy (the form has no keyword field): commitments, delivery risk, release readiness, PRD traceability, dependencies, customer promises, independent review, Rovo agent.
 
 ---
 
 ## 6. Release and support fields
 
-| Field | Copy / value |
+| Field | Value |
 |---|---|
-| Version "What's new" (first release) | `First release: commitments linked to Jira work and PRD requirements, change notices, Rovo agent and MCP tools, governed date changes with slip budgets, outcome verification, promise ledger, retention and export.` [211] |
-| Documentation URL | **OWNER**. Required for paid apps. Publish the setup guide (`docs/runbooks/development-and-installation.md`) plus a short user guide on a public URL |
-| Work item tracker URL | **OWNER**, for example a public issue tracker or support portal |
-| Partner support details | **OWNER**. Mandatory for paid apps. Use a monitored channel; do not state a response time you have not committed to |
-| End User Terms | **OWNER**. Atlassian's customizable standard agreement is an option. A DPA is also needed if Promisory acts as a GDPR processor |
-| Privacy policy URL | **OWNER**. Required by the Marketplace Partner Agreement. Base it on `docs/submission/privacy-and-data-handling.md` |
-| Atlassian Community tag | Optional; enable once support coverage exists |
-
-### Pricing
-
-Recommended launch structure, reviewed against comparable Marketplace apps on 17 Nov 2026. Prices are monthly; Atlassian sets annual at 10× monthly automatically. Customers are billed for **every Jira user on the site**, not only people who use Promisory.
-
-**Standard edition** (promise radar, PRD candidates, promise ledger, Rovo agent, MCP tools, verification, retention and export)
-
-| Jira users | Price | Effective annual cost |
-|---|---|---|
-| 1–10 | **$15 / month flat** | $150 |
-| 11–100 | **$4.90 / user / month** | 25 users $1,225 · 100 users $4,900 |
-| 101–250 | **$3.20 / user / month** for users in this band | 250 users $9,700 |
-| 251–1,000 | **$2.00 / user / month** for users in this band | 500 users $14,700 · 1,000 users $24,700 |
-| 1,001+ | **$1.10 / user / month** for users in this band | — |
-
-**Advanced edition** (adds governed Jira changes with slip budgets and institutional authorization): about **$7–8 / user / month** at 11–100, with the same band discounts. Offer it only once edition pricing is available for the listing and the production executor and authority service are ready. It carries the executor's hosting and authority costs.
-
-Why these numbers:
-- **1–10 users.** Jira is free at this size. 45 of the 100 most-installed Jira Cloud apps are free up to 10 users, and most paid ones charge about $10 a month. The earlier $49 was roughly five times the norm and adds friction for evaluating teams, for little revenue.
-- **11–100 users.** $4.90 sits just below BigPicture (about $5.20) and well below Xray Standard ($7.28). It is about half of Jira Standard's own $9.70.
-- **Volume bands.** Without them, $4.90 for every user would cost a 1,000-user site $49,000 a year, about double comparable portfolio and test-management apps (BigPicture about $22,550, Xray about $28,730). The bands above land between those two.
-- **Net to the vendor.** Promisory is not "Runs on Atlassian" (it uses a remote executor), so the standard Forge revenue share applies: most likely 17% from 1 Oct 2026, about $4.07 net per user per month at $4.90. Confirm with Atlassian whether the 0% incentive on a partner's first $1M of Forge revenue also covers apps that use Forge Remote.
-- **Raising prices later.** Consider moving 11–100 to $5.50–6.00 only after pilot results show measured value. Prefer growing revenue per customer through the Advanced edition. Price changes apply to new customers within 24 hours; existing customers keep their price for 60 days if they stay on the same tier.
-
-Before publishing:
-- Enter the bands in the partner portal and check its customer calculator, including how the per-user rate applies at 11 users.
-- Re-check competitor prices on their Marketplace pricing tabs. The figures above are third-party captures from Oct–Nov 2026.
-- Set `licensing.enabled: true` only in the Marketplace profile. After the production deploy, the production app cannot be installed until the listing is approved, so test in development or staging (production installs are billed). Offer the standard 30-day trial.
+| "What's new" for the next version · **CHANGE** | `Review requests in the approver's inbox, slip budgets measured from the agreed date with used and remaining days, clearer held results that name what is missing, and a sortable, linkable commitment list.` [203]. Describes PRs #14 and #16. Use it when that build is the version under review or the next version. |
+| Customer terms | <https://decionis.com/terms> (submitted; not the standard agreement) |
+| Privacy statement | <https://decionis.com/privacy> |
+| Support | support@decionis.com · <https://decionis.com/contact> |
+| Privacy and DPA requests | privacy@decionis.com · <https://decionis.com/trust#dpa> |
+| Security contact | security@decionis.com |
+| Atlassian Community link | Off until support coverage exists |
+| Pricing | See [pricing and editions](marketplace-pricing-and-editions.md): $10 flat for 1–10 users, then $4.90, $3.20, $2.00 and $1.10 per user in progressive bands. Do not advertise an Advanced edition; editions are not implemented. |
 
 ---
 
@@ -157,69 +138,60 @@ Before publishing:
 | `read:graph:deployment:external` | Show deployments linked to supporting work as candidate delivery evidence |
 | `read:app-user-token` | Let the optional executor perform the reviewed Jira date change as the current user for that one invocation, without a broader app token |
 
-### Remote hosts and data sent
+### Remote host and data sent
 
 | Host | Data sent | Why |
 |---|---|---|
-| **OWNER: production executor origin** (the test build uses `promisory-test.decionis.com`; do not list the test host for production) | Installation, cloud and principal identifiers; operation and proposal hashes; idempotency key; Jira issue ID; the issue's last-updated timestamp; the current and requested due dates; and, if configured, a within-slip-budget flag. No issue text, page content or Teamwork Graph data | Request institutional authorization and perform one enforced, allowlisted Jira due-date change, then reconcile its result |
+| `https://promise.decionis.com` (Marketplace profile; [ADR 0021](../decisions/0021-production-origin-and-journal-retention.md)). It currently serves only the bound test installation. | Installation, cloud and principal identifiers; operation and proposal hashes; idempotency key; Jira issue ID; the issue's last-updated timestamp; the current and requested due dates; and, when a budget exists, the server-computed within-budget flag and budget days. No issue text, page content or Teamwork Graph data | Request institutional authorization and perform one enforced, allowlisted Jira due-date change, then reconcile its result |
 
 ---
 
-## 8. Privacy & Security tab (draft answers)
+## 8. Privacy & Security tab (submitted 3 December 2026)
 
-Answers go live immediately when submitted, so have each one confirmed by the owner, who is accountable for them.
+Marketplace confirmed "Responses submitted successfully" on 3 December at 09:19 UTC; the answers went live immediately. Keep this summary in step with any later change, and change the answers only with the owner's confirmation.
 
-| # | Question | Draft answer |
-|---|---|---|
-| 1 | Stores End-User Data outside Atlassian? | **Yes**, only when the optional governed-change executor is enabled: Atlassian account ID of the requesting user; Jira cloud, installation and issue IDs; due-date values; operation records; encrypted authorization-claim material while finalization is pending |
-| 2 | Processes End-User Data outside Atlassian? | **Yes**, same data as stored (tick "same as stored") |
-| 3 | Logs End-User Data? | **OWNER/VERIFY.** Application code does not log request bodies, tokens or source content. Confirm the executor's structured events and the host's ingress logs before answering |
-| 4 | Logs with End-User Data stored outside Atlassian? | **OWNER/VERIFY**, as for 3 |
-| 5 | Exposes remote REST APIs for other tools? | **No.** Executor routes accept only signed Forge invocations from the bound installation. The `rovo:mcp` tools are served by Atlassian, not by the vendor |
-| 6 | Integration permissions | Auto-filled by Atlassian |
-| 7 | Scope justification | See §7 |
-| 8 | Shares End-User Data with third parties? | **OWNER.** The authority service is the vendor's own (Decionis). The hosting provider (Microsoft Azure, Central US for the test executor) is a subprocessor; list its region and purpose |
-| 9–10 | Shares logs with third parties / integral? | **OWNER/VERIFY** |
-| 11 | Data residency | **OWNER.** Forge-stored data follows the platform; executor data is in one region. Choose "No, residency isn't supported" unless the production executor offers region choice |
-| 12 | Residency migration | **No** |
-| 13 | Retains data after uninstall? | **OWNER/VERIFY.** Forge storage follows the platform lifecycle; the executor journal and claim vault need a defined deletion period |
-| 14 | Custom retention on request? | **Yes**: administrators set 30–365 days in the app, and other requests go through support |
-| 15 | Privacy-enhancing technologies? | **Yes**: pseudonymization of closed Atlassian accounts (daily personal-data report); metadata-only change signals; no Teamwork Graph data leaves Atlassian; restricted records omitted from counts and exports |
-| 16–19 | GDPR controller/processor; CCPA business/service provider | **OWNER/legal** |
-| 20 | DPA | **OWNER/legal** |
-| 21 | EEA transfers | **OWNER.** Depends on the executor and authority regions |
-| 22 | Bug bounty | Auto-filled |
-| 23–24 | Security contact, security policy | **OWNER** |
-| 25 | CAIQ Lite | **No** (until completed) |
-| 26 | Full-disk encryption at rest outside Atlassian | **Yes**, if production matches the test deployment: encrypted managed disk, plus AES-256-GCM sealing of claim material. Confirm for production |
-| 27 | Accesses PATs, passwords or shared secrets? | **No** PATs or passwords. A short-lived current-user token supplied by Forge Remote is used in memory for one invocation and never stored. Confirm how Atlassian classifies this |
-| 28 | Compliance certifications | **No** |
-| 29 | Privacy policy link | **OWNER** |
+| Question | Submitted answer |
+|---|---|
+| End-user data stored outside Atlassian | Yes, when governed Jira changes are enabled. The data: the requester's account ID; tenant, installation and issue IDs; current and requested dates; revision timestamp; operation hashes; authority references. Recovery material is sealed while a claim awaits finalization |
+| Additional processing outside Atlassian | Forge's short-lived current-user token, held in memory for identity, permission checks and the approved action. No issue descriptions, page bodies or Teamwork Graph data |
+| Operational logs | Yes. Bounded diagnostic records can carry identifiers; Azure Central US. Sharing them is optional for core functionality |
+| Remote APIs for other tools | No. The executor accepts only authenticated, installation-bound Forge requests; Atlassian hosts the Rovo and MCP integrations |
+| Hosting subprocessor | Microsoft Azure, United States, for the optional executor, its encrypted journal, claim vault and diagnostic logs |
+| Residency | No customer-selectable region or migration; the executor uses Azure Central US |
+| Retention | Journal deleted 90 days after uninstall. Unresolved claims are kept until reconciled. Forge records: administrator-set 30–365 days, default 180 |
+| Privacy controls | Closed accounts pseudonymized; change events hold IDs and field names only; exports recheck access and exclude Teamwork Graph data |
+| Encryption and credentials | Full-disk encryption at rest plus AES-256-GCM for recovery material. No Atlassian passwords or personal access tokens |
+| GDPR / CCPA | Decionis acts as processor and service provider for customer data. Standard Contractual Clauses apply for EEA transfers. DPA on request |
+| CAIQ Lite | Not completed |
+| Compliance certifications | None claimed for the app |
 
 The app is **not** eligible for "Runs on Atlassian", because of the optional remote executor. Do not claim it.
 
 ---
 
-## 9. Reviewer notes (approval team)
+## 9. Reviewer notes
 
 ```
 Promisory reads Jira and Confluence as the current user and rechecks access for every view, answer and export.
-To review:
+To review on your own site:
 1. Install, open Apps → Promisory, choose one project in Connections.
 2. Create a commitment and link an issue; reopen a linked bug to see the change notice.
 3. Ask the Promisory agent in Rovo "What threatens this commitment?"
-The only write is a Jira due-date change. It requires an independent reviewer and the vendor's authorization service, which is configured per customer. Without that configuration, Apply is held by design.
-Test account for the governed flow: <OWNER: provided privately>.
+The only write is a Jira due-date change. It needs an independent reviewer and the vendor's authorization service, which is configured per installation. On your site, Apply is held by design and the app says why.
+To see a successful governed change, use our dedicated test site; we will invite two separate reviewer accounts on request. A recording of a hold, approval, read-back and authority receipt: https://www.youtube.com/watch?v=KiBMvIdfnn0
 ```
 
 ---
 
-## 10. Pre-submission checklist
+## 10. Checklist
 
-- [ ] Marketplace identity registered, separate from the judge and development apps; `release:check` passes
-- [ ] Production executor host decided and declared; test host not listed
-- [ ] Partner profile, support, documentation, privacy policy, EULA and DPA URLs live
-- [ ] Logo, banner, three highlight screenshots and crops, and additional screenshots captured from the real app
-- [ ] Privacy & Security answers confirmed by the owner (items marked OWNER/VERIFY)
-- [ ] Pricing bands entered and verified in the partner calculator; licensing enabled only in the Marketplace profile
-- [ ] Submit the listing and record the review-ticket URL in `docs/evidence/<release>/submission-links.md` (Codegeist Marketplace bonus)
+- [x] Marketplace identity registered, separate from the judge and development apps; release profiles checked
+- [x] Production origin declared (`promise.decionis.com`); test host not listed
+- [x] Partner profile, terms, privacy policy, support, privacy and security contacts published
+- [x] Logo, banner and three highlight screenshots from the real app (replacement media sent 17 November)
+- [x] Privacy & Security answers submitted (3 December)
+- [x] Pricing bands entered; licensing enabled only in the Marketplace profile
+- [x] Listing submitted; review ticket ECOHELP-188076 recorded
+- [ ] **Send the CHANGE rows (summary, Highlight 2, More details) through the review ticket**
+- [ ] Recapture the highlights from the 18 December build and use the new "What's new"
+- [ ] Before any claim that in-budget changes proceed without escalation: approve and publish the slip-budget policy and provision the customer executor

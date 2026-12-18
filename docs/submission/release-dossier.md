@@ -2,6 +2,15 @@
 
 Candidate 0.1.0 · 11 November 2026 · **unpublished; development live checks recorded; release acceptance incomplete**.
 
+> **Status 18 December 2026.** This dossier describes the 11 November candidate and is kept as a record. Since then:
+>
+> - Development is at 4.3.0, the judge build is installed, and Marketplace version 4.3.0 is in Atlassian review (ECOHELP-188076).
+> - Reviewed Jira date changes completed under the reusable policy (KAN-6, KAN-7).
+> - The Devpost entry and the demo video are published.
+> - The 18–19 November recovery grant is still unresolved.
+>
+> For current state, use the [release rollout evidence](../evidence/2026-11-16-release-rollout/README.md), the [Marketplace listing](marketplace-listing.md) and [Devpost submission v3](devpost/submission-v3.md).
+
 This dossier prepares a reviewable release. It does not authorize or record production deployment, public publication, a video upload, outreach, pricing or a paid hosting resource. Replace every pending item with verified owner information and installed evidence before submission.
 
 ## Current installed evidence
@@ -44,16 +53,16 @@ The release includes Rovo read/proposal tools backed by the same domain service 
 | App icons and SVG                         | [Brand directory](../../packages/design-system/brand/) with 256/512 px icons, SVG mark/logo and local font licenses                                          |
 | Screenshots                               | [Local evidence](../evidence/2026-11-10-local-p0/README.md), visibly labelled example data; replace with permitted installed-app captures for a live listing |
 | Documentation                             | [Setup](../runbooks/development-and-installation.md), [acceptance](../runbooks/live-acceptance.md), [implementation scope](../implementation-report.md)      |
-| Vendor/legal identity                     | Pending verified owner information                                                                                                                           |
-| Support route and URL                     | Pending owner-selected monitored support route; no address or response-time guarantee has been invented                                                      |
+| Vendor/legal identity                     | Decionis Inc (Marketplace partner)                                                                                                                           |
+| Support route and URL                     | support@decionis.com and https://decionis.com/contact; no response-time guarantee is stated                                                                  |
 | Public documentation URL                  | Pending approved hosting/publication                                                                                                                         |
 | Privacy policy / data-processing details  | [Draft data handling](privacy-and-data-handling.md); legal controller, host regions, provider/subprocessor details and actual retention need confirmation    |
 | Licensing and price                       | Licensed Marketplace profile prepared; actual billing, trial eligibility and prices not selected                                                             |
-| Marketplace app/version                   | Not registered or submitted                                                                                                                                  |
-| Marketplace listing or review-ticket link | None                                                                                                                                                         |
-| Judge app and sharing link                | None; distinct unlicensed identity required                                                                                                                  |
+| Marketplace app/version                   | App 261938314, version 4.3.0, pending approval                                                                                                               |
+| Marketplace listing or review-ticket link | ECOHELP-188076 (earlier: ECOHELP-186301)                                                                                                                     |
+| Judge app and sharing link                | Registered; link saved in Devpost and the ignored `release/judge-install-url.txt`                                                                            |
 | Repository URL/visibility for submission  | Confirm the intended reviewable repository and owner-approved visibility                                                                                     |
-| Public video / Devpost link               | None                                                                                                                                                         |
+| Public video / Devpost link               | https://devpost.com/software/promisory; video https://www.youtube.com/watch?v=KiBMvIdfnn0                                                                    |
 | Runs on Atlassian                         | Not claimed for the external authority architecture                                                                                                          |
 
 ## Reviewer procedure

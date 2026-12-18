@@ -1,6 +1,8 @@
 # Judge and Marketplace distribution plan
 
-16 November 2026 · Phase 4 of the [closure plan](../reviews/2026-11-16/gap-report.md). **No app was registered, deployed to production, listed or shared by this change.** Each step below that creates an identity, publishes a listing or shares a link needs the owner's explicit go-ahead.
+16 November 2026 · Phase 4 of the [closure plan](../reviews/2026-11-16/gap-report.md).
+
+**Status 18 December 2026.** Option A was carried out. The judge and Marketplace identities are registered and deployed, the judge share link is saved in Devpost, and the listing is pending approval (ECOHELP-188076). See [release rollout evidence](../evidence/2026-11-16-release-rollout/README.md). The current listing copy is in [Marketplace listing](marketplace-listing.md); the table at the end of this file is the original plan.
 
 ## Constraint: governed execution is bound to one installation
 
@@ -35,11 +37,11 @@ Submitting early secures a review-ticket URL, which the Marketplace bonus accept
 |---|---|
 | Name / tagline | Promisory, "Keep every commitment connected." |
 | Summary (outcome-led) | See which customer and launch promises a Jira change puts at risk, who must act, and whether the fix is allowed, then prove when you delivered. |
-| Highlights | (1) Promise radar: blockers and PRD edits mapped to the commitments and stated value they threaten. (2) Governed recovery: exact, reviewed Jira date changes inside an agreed slip budget, with institutional authorization. (3) Proof of delivery: acceptance verified against the original promise, with regressions kept visible. |
+| Highlights | (1) Promise radar: blockers and PRD edits mapped to the commitments and stated value they threaten. (2) Governed recovery: exact, independently reviewed Jira date changes with institutional authorization where governed execution is set up (superseded by [Marketplace listing](marketplace-listing.md) Highlight 2). (3) Proof of delivery: acceptance verified against the original promise, with regressions kept visible. |
 | Hosting / data | Forge (Atlassian-hosted) plus an **optional** external executor that receives only the independently authored due-date intent and the Jira date snapshot. Not "Runs on Atlassian". Graph data never leaves Atlassian. See [privacy and data handling](privacy-and-data-handling.md). |
 | Licensing | `licensing.enabled: true` only in the Marketplace profile. Jira is required and Confluence optional, so the app must be a **paid** listing (multi-app free listings are unsupported); set a trial and verify billing terms before choosing a price. |
 | Screenshots | From the real app on the test site: overview with ledger and What changed, issue panel impact, Rovo PRD → candidates, review with slip assessment (HELD and SUCCEEDED), outcome verification. Do not use prototype images. |
-| Vendor, support URL, privacy URL | **Owner to supply.** Do not invent. |
+| Vendor, support URL, privacy URL | Decionis Inc; support@decionis.com and decionis.com/contact; decionis.com/privacy |
 | Reviewer instructions | Option A steps 5–6, plus how to enable the optional executor and the MCP Connected-apps toggle |
 
 Submission sequence: Marketplace profile `forge deploy -e production`, then the developer console listing form (vendor details, screenshots, privacy, support), then submit, then record the review-ticket URL in `docs/evidence/<release>/submission-links.md`.
