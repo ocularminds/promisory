@@ -1,5 +1,13 @@
 import { activeVersion, type Workspace } from "@promisory/domain";
-import { Badge, DateDisplay, Empty, ErrorSummary } from "./components";
+import {
+  Badge,
+  DateDisplay,
+  Empty,
+  ErrorSummary,
+  StateIcon,
+  formatCalendarDate,
+  formatRelative,
+} from "./components";
 import type { Client } from "./client";
 
 export function EmbeddedView({
@@ -54,11 +62,48 @@ export function EmbeddedView({
           );
         }),
   );
+  const edges = [
+    ...workspace.work.edges,
+    ...(workspace.projectState?.value.edges ?? []),
+  ];
+  /** Each hop says what the link means, read in path order: "A blocks B", "A is part of B". */
+  const edgeLabel = (edgeId: string | undefined, fromId: string) => {
+    const edge = edges.find((e) => e.id === edgeId);
+    if (!edge) return "supports";
+    const forward = edge.fromId === fromId;
+    const labels: Record<string, [string, string]> = {
+      PARENT_OF: ["is the parent of", "is part of"],
+      CONTAINS: ["contains", "is part of"],
+      BLOCKS: ["blocks", "is blocked by"],
+      SUPPORTS: ["supports", "is supported by"],
+      IMPLEMENTS: ["implements", "is implemented by"],
+      DEFINES: ["defines", "is defined by"],
+      VERIFIES: ["verifies", "is verified by"],
+    };
+    const pair = labels[edge.kind];
+    const plain = edge.kind.toLowerCase().replaceAll("_", " ");
+    return pair ? pair[forward ? 0 : 1] : forward ? plain : `(${plain})`;
+  };
+  const keyFor = (id: string, commitmentId: string) =>
+    workspace.work.work.find((w) => w.id === id)?.displayKey ??
+    (id === commitmentId ? "this commitment" : undefined);
+  const dueDate = (instant: string, timeZone: string) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(instant));
   return (
     <main className="embedded-view" aria-busy={loading}>
-      <div className="section-heading">
+      <div className="section-heading embedded-header">
         <img src="./promisory-logo.svg" alt="Promisory" width="140" />
-        <button onClick={onExpand}>Open workspace</button>
+        <div className="button-row">
+          <button onClick={onRefresh} disabled={loading}>
+            {loading ? "Refreshing…" : "Refresh evidence"}
+          </button>
+          <button onClick={onExpand}>Open workspace</button>
+        </div>
       </div>
       {client.mode === "EXAMPLE" && (
         <p className="callout">
@@ -71,9 +116,9 @@ export function EmbeddedView({
           ? "Commitment impact"
           : "Commitments & lifecycle"}
       </h1>
-      <div className="button-row">
-        {/* The issue already fixes its project; only page views may span projects. */}
-        {surface.kind === "PAGE" && workspace.projects.length > 1 && (
+      {/* The issue already fixes its project; only page views may span projects. */}
+      {surface.kind === "PAGE" && workspace.projects.length > 1 && (
+        <div className="button-row">
           <label>
             Jira project{" "}
             <select
@@ -87,11 +132,8 @@ export function EmbeddedView({
               ))}
             </select>
           </label>
-        )}
-        <button onClick={onRefresh} disabled={loading}>
-          Refresh evidence
-        </button>
-      </div>
+        </div>
+      )}
       {surface.kind === "ISSUE" ? (
         <p>
           {work
@@ -113,24 +155,54 @@ export function EmbeddedView({
               (c) => c.value.id === a.commitmentId,
             )!,
             c = activeVersion(record.value)!;
+          const owner =
+            workspace.people.find(
+              (p) => p.accountId === c.accountableOwnerAccountId,
+            )?.displayName ?? "Owner unavailable with your access";
+          // On an issue: does this item block the promise, or only sit on its path?
+          const blocks =
+            surface.kind === "ISSUE" &&
+            !!work &&
+            a.reasons.some(
+              (r) =>
+                r.code === "BLOCKING_DEFECT" &&
+                a.paths.some(
+                  (p) => r.pathIds.includes(p.id) && p.nodeIds[0] === work.id,
+                ),
+            );
+          const lateTarget =
+            surface.kind === "ISSUE" &&
+            work?.targetDate &&
+            !work.resolved &&
+            work.targetDate > dueDate(c.agreedDueAt, c.timeZone);
           return (
-            <article className="card" key={c.id}>
+            <article className="card embedded-commitment" key={c.id}>
+              {surface.kind === "ISSUE" && work && (
+                <p className="embedded-lead">
+                  <b>
+                    {work.displayKey}{" "}
+                    {blocks ? "blocks" : "is on the delivery path of"} this
+                    promise
+                  </b>{" "}
+                  · due {formatCalendarDate(dueDate(c.agreedDueAt, c.timeZone))}{" "}
+                  ({formatRelative(c.agreedDueAt, workspace.now)})
+                </p>
+              )}
               <div className="section-heading">
-                <h2>
-                  <button
-                    className="text-button title-link"
-                    onClick={() => onOpen(a.commitmentId)}
-                  >
-                    {c.title}
-                  </button>
-                </h2>
+                <h2>{c.title}</h2>
                 <Badge state={a.health} />
               </div>
-              <p>
-                {workspace.people.find(
-                  (p) => p.accountId === c.accountableOwnerAccountId,
-                )?.displayName ?? "Owner unavailable with your access"}{" "}
-                · <DateDisplay instant={c.agreedDueAt} zone={c.timeZone} />
+              {lateTarget && (
+                <p className="date-conflict">
+                  <StateIcon icon="alert" />
+                  This item’s Jira target (
+                  {formatCalendarDate(work!.targetDate)}) is after the promise
+                  date.
+                </p>
+              )}
+              <p className="muted">
+                Owner {owner} ·{" "}
+                <DateDisplay instant={c.agreedDueAt} zone={c.timeZone} />
               </p>
               {a.reasons.map((r) => (
                 <p key={r.code}>{r.explanation}</p>
@@ -144,15 +216,24 @@ export function EmbeddedView({
                 .slice(0, 3)
                 .map((p) => (
                   <p key={p.id} className="path">
-                    {p.nodeIds
-                      .map(
-                        (id) =>
-                          workspace.work.work.find((w) => w.id === id)
-                            ?.displayKey ??
-                          (id === a.commitmentId ? "this commitment" : null),
-                      )
-                      .filter(Boolean)
-                      .join(" → ")}
+                    {p.nodeIds.map((id, i) => {
+                      const key = keyFor(id, a.commitmentId);
+                      if (!key) return null;
+                      return (
+                        <span key={id}>
+                          {i > 0 && (
+                            <span className="edge">
+                              {" "}
+                              {edgeLabel(
+                                p.edgeIds[i - 1],
+                                p.nodeIds[i - 1]!,
+                              )}{" "}
+                            </span>
+                          )}
+                          {key}
+                        </span>
+                      );
+                    })}
                   </p>
                 ))}
               <p className="muted">
@@ -160,7 +241,10 @@ export function EmbeddedView({
                 can access
               </p>
               <div className="button-row">
-                <button onClick={() => onOpen(a.commitmentId)}>
+                <button
+                  className="primary"
+                  onClick={() => onOpen(a.commitmentId)}
+                >
                   Open this commitment
                 </button>
                 {client.askRovo && (

@@ -662,12 +662,15 @@ export function CommandForm({
   onSubmit,
   onClose,
   button = "Save",
+  blockedReason,
 }: {
   title: string;
   children: React.ReactNode;
   onSubmit: (data: FormData) => Promise<void>;
   onClose: () => void;
   button?: string;
+  /** Why the form cannot be submitted yet; shown beside the disabled button. */
+  blockedReason?: string;
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -695,8 +698,17 @@ export function CommandForm({
         {error && <ErrorSummary message={error} autoFocus />}
         <div className="form-body">{children}</div>
         <div className="form-actions">
+          {blockedReason && (
+            <p className="form-blocked" id="form-blocked-reason">
+              {blockedReason}
+            </p>
+          )}
           <DismissButton />
-          <button className="primary" disabled={busy}>
+          <button
+            className="primary"
+            disabled={busy || !!blockedReason}
+            aria-describedby={blockedReason ? "form-blocked-reason" : undefined}
+          >
             {busy ? "Saving…" : button}
           </button>
         </div>

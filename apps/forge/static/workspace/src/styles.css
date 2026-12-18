@@ -323,7 +323,7 @@ summary {
   color: var(--ink);
   display: grid;
   place-items: center;
-  font-size: var(--text-micro);
+  font-size: var(--text-label);
   font-weight: 600;
   border: 1px solid var(--border);
 }
@@ -714,25 +714,46 @@ dd {
   border-radius: 5px;
   display: inline-block;
 }
+/* One row, in order: the lifecycle reads left to right and scrolls rather than wrapping. */
 .phase-rail {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  display: flex;
+  gap: 0;
   margin: 0 0 26px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  scrollbar-width: thin;
 }
 .phase-rail button {
+  flex: 1 0 112px;
+  min-width: 112px;
   text-align: left;
-  border-color: var(--border);
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
   font-size: var(--text-label);
-  line-height: 1.6;
-  padding: 12px;
+  line-height: 1.4;
+  padding: 10px 12px;
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
   font-weight: 500;
 }
-.phase-rail button {
-  justify-content: space-between;
+.phase-rail button:first-child {
+  border-left: 0;
+}
+.phase-meta {
+  display: flex;
+  gap: 6px;
   align-items: center;
+  min-height: 20px;
+}
+.phase-risk {
+  display: inline-flex;
+  color: var(--danger);
 }
 .phase-count {
   flex: none;
@@ -752,10 +773,10 @@ dd {
   display: none;
 }
 .phase-rail .selected {
-  border-color: var(--primary);
   background: var(--subtle);
   color: var(--link);
   font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--primary);
 }
 .artifact-grid {
   display: grid;
@@ -804,7 +825,7 @@ dd {
 .gate pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--text-micro);
+  font-size: var(--text-label);
 }
 .work-chips {
   display: flex;
@@ -875,7 +896,8 @@ dd {
   margin: 20px 0;
 }
 .change-diff strong {
-  font: 600 24px/1.5 var(--font-mono);
+  font: 600 22px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 .change-diff > span {
   font-size: 26px;
@@ -884,6 +906,7 @@ dd {
 .review-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: start;
   gap: 28px;
   margin: 22px 0;
 }
@@ -893,7 +916,8 @@ dd {
   border-radius: 8px;
 }
 .review-actions p {
-  font-size: var(--text-label);
+  font-size: var(--text-ui);
+  line-height: 1.55;
 }
 .evidence-row {
   padding: 18px 0;
@@ -951,7 +975,9 @@ dd {
   border-radius: 8px;
   background: var(--subtle);
   border: 1px solid var(--border);
-  font-size: var(--text-label);
+  /* Callouts carry decisions (slip checks, holds, confirmations): body-adjacent size, not label size. */
+  font-size: var(--text-ui);
+  line-height: 1.55;
   margin: 18px 0;
 }
 .callout p {
@@ -1226,9 +1252,6 @@ dd {
   }
   .metrics {
     gap: 10px;
-  }
-  .phase-rail {
-    grid-template-columns: repeat(2, 1fr);
   }
   .two-columns {
     grid-template-columns: 1fr;
@@ -2266,4 +2289,280 @@ th[aria-sort] {
   .context-note dd {
     margin-bottom: 8px;
   }
+}
+
+/* Overview: the summary follows the proposal in flight. */
+.heading-note {
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+}
+.decision-flight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 10px 0 8px;
+  font-size: var(--text-ui);
+}
+.decision.compact {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.filter-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  font-size: var(--text-ui);
+}
+.filter-note svg {
+  color: var(--danger);
+}
+.flight-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--link);
+}
+.ledger-disclosures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+.ledger .footnote {
+  margin-top: 14px;
+}
+.fulfilled-note {
+  font-size: var(--text-ui);
+  margin: 0 0 14px;
+}
+.sheet-example {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Slip check without an agreed budget: information, not a warning. */
+.slip-check.neutral {
+  background: var(--subtle);
+  border-color: var(--border-strong);
+}
+
+/* Reviews */
+.why-change {
+  font-size: var(--text-ui);
+  margin: 0 0 12px;
+}
+.review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.expiry.soon {
+  border-color: var(--warning);
+  background: var(--warning-surface);
+  color: var(--warning);
+  font-weight: 600;
+}
+.decision-summary p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.decision-summary .text-button,
+.review-reason .text-button {
+  min-height: 32px;
+}
+.review-note {
+  color: var(--text-secondary);
+  margin: 0 0 8px;
+}
+.review-record {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.review-record p {
+  margin: 0 0 4px;
+}
+.review-reason .field small {
+  display: block;
+  margin-bottom: 8px;
+}
+.review-reason textarea {
+  width: 100%;
+  min-height: 88px;
+}
+.apply-confirm {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  padding: 14px 16px;
+}
+.apply-confirm p {
+  margin: 0 0 8px;
+}
+
+/* Evidence */
+.graph-unknowns {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: var(--text-ui);
+}
+
+/* Inbox: requests first, then one aligned column of notices. */
+.waiting-for-you h2 {
+  margin-top: 0;
+}
+.waiting-for-you .plain-list li > span {
+  display: grid;
+  gap: 4px;
+}
+.inbox-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.inbox-state {
+  flex: 0 0 170px;
+}
+
+/* Work map */
+.date-conflict {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+  font-weight: 600;
+}
+small.date-conflict {
+  display: flex;
+}
+.affects.text-danger {
+  font-weight: 600;
+}
+
+/* Lifecycle gates */
+.condition-row b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.condition-row.pass b {
+  color: var(--success);
+}
+.condition-row.fail b {
+  color: var(--danger);
+}
+
+/* Recovery dialog */
+.approach-next {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: var(--text-ui);
+}
+.form-blocked {
+  flex: 1 1 220px;
+  margin: 0;
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: var(--text-ui);
+}
+/* The primary action stays reachable however long the dialog grows. */
+.modal .form-actions {
+  position: sticky;
+  bottom: -26px;
+  margin-bottom: -26px;
+  padding-bottom: 26px;
+  background: var(--surface);
+  z-index: 1;
+  flex-wrap: wrap;
+}
+
+/* My work */
+.plain-list li > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Embedded issue and page panels */
+.embedded-header .button-row {
+  margin: 0;
+}
+.embedded-lead {
+  margin: 0 0 8px;
+  font-size: var(--text-ui);
+}
+.embedded-commitment h2 {
+  font-size: var(--text-h3);
+  margin: 0;
+}
+.path .edge {
+  font-family: var(--font-body);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 620px) {
+  /* Indentation keeps the Jira hierarchy readable when rows become cards. */
+  table.stack-on-narrow tr {
+    width: auto;
+    margin-left: calc(min(var(--depth, 0), 4) * 14px);
+  }
+  .section-heading {
+    flex-wrap: wrap;
+  }
+  .inbox-state {
+    flex-basis: auto;
+  }
+  .heading-note {
+    display: block;
+    margin-top: 4px;
+  }
+}
+
+/* Search: one focus ring around the whole field, not over its icon and clear button. */
+.search:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.search input:focus-visible {
+  outline: none;
+}
+
+/* Reviews: keyboard movement between cards. */
+.review-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 16px;
+  font-size: var(--text-ui);
+}
+.review-card {
+  scroll-margin-top: 16px;
+}
+.review-card:focus {
+  outline: none;
+}
+.review-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
