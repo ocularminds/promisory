@@ -12,7 +12,7 @@ v3 is written for the build that includes PRs #14 (workspace critique fixes) and
 - explains held changes;
 - shows slip-budget usage.
 
-The video and gallery show the 3 December build. Paste v3 only after the judge build is updated and its version is confirmed. Then recapture the gallery (§3).
+The video and gallery show the 3 December build. Update the **judge** build only. The Marketplace profile stays at the reviewed 4.3.0 while its listing is in review. Paste v3 only after the judge build is updated and its version is confirmed. Then recapture the gallery (§3).
 
 ## 1. Tagline
 
@@ -80,7 +80,7 @@ The app judges install is newer than our 3 December video: the workspace was ref
 
 Pilots with three design-partner teams (engineering delivery, product operations and customer success), measuring time to the first useful finding, notice lead time and promises kept against each team's own baseline. We are not claiming customer results yet.
 
-Before governed changes reach customer sites, three pieces of launch work remain: per-customer executor provisioning, the slip-budget authorization policy, and live verification of deletion after uninstall. Marketplace version 4.3.0 is in Atlassian review; publication is controlled manually.
+Before governed changes reach customer sites, three pieces of launch work remain: per-customer executor provisioning, the slip-budget authorization policy, and live verification of deletion after uninstall. Marketplace version 4.3.0 has passed Atlassian’s technical review, and its listing is in review. Publication is controlled manually.
 
 ## 3. Gallery
 

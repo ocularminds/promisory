@@ -2,7 +2,7 @@
 
 16 November 2026 · Phase 6 of the [closure plan](../reviews/2026-11-16/gap-report.md). Status updated 18 December 2026.
 
-**Status.** The entry is submitted on [Devpost](https://devpost.com/software/promisory) and the demo video is published. Marketplace version 4.3.0 is in Atlassian review (ECOHELP-188076). Copy for the final edit before the deadline is in [Devpost submission v3](devpost/submission-v3.md). The listing changes are in [Marketplace listing](marketplace-listing.md). The plan below is kept as written on 16 November, with corrections where it claimed more than the product does.
+**Status.** The entry is submitted on [Devpost](https://devpost.com/software/promisory) and the demo video is published. Marketplace version 4.3.0 has passed Atlassian’s technical review; its listing is in review (ECOHELP-188076). Copy for the final edit before the deadline is in [Devpost submission v3](devpost/submission-v3.md). The listing changes are in [Marketplace listing](marketplace-listing.md). The plan below is kept as written on 16 November, with corrections where it claimed more than the product does.
 
 Deadline: **22 Dec 2026 21:00 Europe/Stockholm**; internal cutoff 22 Dec 12:00. The existing Devpost draft (submission 1294240) and its prepared copy are in the working-tree folder `docs/submission/devpost/`, which is not committed in this stack. Update that draft with the copy below.
 
@@ -53,9 +53,9 @@ Say plainly, on screen or in narration: the test site has no Premium hierarchy a
 | Deploy the new major version to development; admin approves scopes and MCP | Owner | Done (development 4.3.0) |
 | Executor image rebuild for slip signals; publish the slip-budget policy after approval | Owner | Open. The policy remains a draft; the product computes cumulative slip (PR #16) |
 | Run `docs/runbooks/release-acceptance.md` | Owner with agent | Live checks recorded in `docs/evidence/2026-11-16-release-rollout/`; the November recovery grant remains unresolved |
-| Register judge and Marketplace identities; judge share link; listing submitted | Owner | Done; listing pending approval on ECOHELP-188076 |
+| Register judge and Marketplace identities; judge share link; listing submitted | Owner | Done; technical review passed, listing in review on ECOHELP-188076 |
 | Judge guest accounts on the test site; credentials only in the Devpost private testing field | Owner | Confirm. No repository evidence records them, which is correct for credentials; check that the private field holds working accounts |
 | Record and upload the public YouTube video (< 5 min) | Owner | Done (3 December, captioned) |
 | Update Devpost: pitch, story, App ID, install link, video, bonus, survey, eligibility, terms | Owner | Submitted; optional final edit with [v3](devpost/submission-v3.md) |
-| Deploy PRs #14 and #16 to the judge build; recapture the gallery | Owner | Deploying 18 December; see v3 §0 and §3 |
+| Deploy PRs #14 and #16 to the judge build (not the Marketplace profile); recapture the gallery | Owner | Deploying 18 December; see v3 §0 and §3 |
 | Final edits before 22 Dec 21:00 Stockholm | Owner | Open |

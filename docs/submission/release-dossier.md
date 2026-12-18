@@ -4,7 +4,7 @@ Candidate 0.1.0 · 11 November 2026 · **unpublished; development live checks re
 
 > **Status 18 December 2026.** This dossier describes the 11 November candidate and is kept as a record. Since then:
 >
-> - Development is at 4.3.0, the judge build is installed, and Marketplace version 4.3.0 is in Atlassian review (ECOHELP-188076).
+> - Development is at 4.3.0, the judge build is installed, and Marketplace version 4.3.0 has passed technical review, and its listing is in review (ECOHELP-188076).
 > - Reviewed Jira date changes completed under the reusable policy (KAN-6, KAN-7).
 > - The Devpost entry and the demo video are published.
 > - The 18–19 November recovery grant is still unresolved.
@@ -58,7 +58,7 @@ The release includes Rovo read/proposal tools backed by the same domain service 
 | Public documentation URL                  | Pending approved hosting/publication                                                                                                                         |
 | Privacy policy / data-processing details  | [Draft data handling](privacy-and-data-handling.md); legal controller, host regions, provider/subprocessor details and actual retention need confirmation    |
 | Licensing and price                       | Licensed Marketplace profile prepared; actual billing, trial eligibility and prices not selected                                                             |
-| Marketplace app/version                   | App 261938314, version 4.3.0, pending approval                                                                                                               |
+| Marketplace app/version                   | App 261938314, version 4.3.0; technical review passed, listing in review                                                                                     |
 | Marketplace listing or review-ticket link | ECOHELP-188076 (earlier: ECOHELP-186301)                                                                                                                     |
 | Judge app and sharing link                | Registered; link saved in Devpost and the ignored `release/judge-install-url.txt`                                                                            |
 | Repository URL/visibility for submission  | Confirm the intended reviewable repository and owner-approved visibility                                                                                     |

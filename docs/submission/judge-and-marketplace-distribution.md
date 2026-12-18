@@ -2,7 +2,7 @@
 
 16 November 2026 · Phase 4 of the [closure plan](../reviews/2026-11-16/gap-report.md).
 
-**Status 18 December 2026.** Option A was carried out. The judge and Marketplace identities are registered and deployed, the judge share link is saved in Devpost, and the listing is pending approval (ECOHELP-188076). See [release rollout evidence](../evidence/2026-11-16-release-rollout/README.md). The current listing copy is in [Marketplace listing](marketplace-listing.md); the table at the end of this file is the original plan.
+**Status 18 December 2026.** Option A was carried out. The judge and Marketplace identities are registered and deployed, the judge share link is saved in Devpost, version 4.3.0 has passed technical review, and the listing is in review (ECOHELP-188076). See [release rollout evidence](../evidence/2026-11-16-release-rollout/README.md). The current listing copy is in [Marketplace listing](marketplace-listing.md); the table at the end of this file is the original plan.
 
 ## Constraint: governed execution is bound to one installation
 
