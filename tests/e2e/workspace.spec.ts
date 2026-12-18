@@ -768,3 +768,44 @@ test("commitments sort by column and the view is linkable", async ({
   await page.keyboard.press("/");
   await expect(page.getByLabel("Search commitments")).toBeFocused();
 });
+
+test("a slip budget is used cumulatively from the date the owner accepted", async ({
+  page,
+}) => {
+  await page.goto("/?mode=example&commitment=PM-101");
+  const detail = page.locator(".detail");
+  await detail.getByText("More actions").click();
+  await detail.getByRole("button", { name: "Propose revision" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Deadline date").fill("2026-11-30");
+  await form.getByLabel("Slip budget in days (optional)").fill("3");
+  await form
+    .getByRole("button", { name: "Save draft for owner acceptance" })
+    .click();
+  await detail
+    .getByRole("button", { name: "Accept as accountable owner" })
+    .click();
+  await expect(detail.getByText("Slip budget", { exact: true })).toBeVisible();
+  await expect(detail.getByText("none used · 3 days left")).toBeVisible();
+  await detail
+    .getByRole("button", { name: "Compare recovery options" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Proposed Jira due date").fill("2026-11-21");
+  await expect(dialog.getByText("Inside the agreed envelope")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "MX-121 would be 2 days later than its date when the agreement was accepted (Thu, 19 Nov 2026), against a 3-day budget: 1 day left after this change.",
+    ),
+  ).toBeVisible();
+  await dialog.getByLabel("Proposed Jira due date").fill("2026-11-23");
+  await expect(
+    dialog.getByText("Needs escalation before it can be applied"),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "MX-121 would be 4 days later than its date when the agreement was accepted (Thu, 19 Nov 2026), against a 3-day budget: over by 1 day.",
+    ),
+  ).toBeVisible();
+  expect((await axe(page)).violations).toEqual([]);
+});

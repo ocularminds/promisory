@@ -13,6 +13,9 @@ import {
 import {
   activeVersion,
   assessSlip,
+  slipBaselineFor,
+  slipUsage,
+  type SlipAssessment,
   commitmentReference,
   commitmentLifecycle,
   describeChange,
@@ -88,6 +91,28 @@ const linkable = () =>
   typeof window !== "undefined" && window.parent === window;
 const urlParam = (key: string) =>
   linkable() ? new URLSearchParams(location.search).get(key) : null;
+const dayCount = (n: number) => `${n} ${Math.abs(n) === 1 ? "day" : "days"}`;
+/**
+ * One sentence on the slip budget. The budget is cumulative per Jira item,
+ * measured from that item's date when the owner accepted the agreement.
+ */
+function slipBudgetText(slip: SlipAssessment, key: string): string {
+  if (slip.budgetDays === undefined)
+    return "No slip budget is agreed for this commitment.";
+  if (slip.totalSlipDays === undefined || slip.remainingDays === undefined)
+    return `The ${slip.budgetDays}-day slip budget can’t be measured for ${key}: it had no Jira date when the agreement was accepted.`;
+  const from =
+    slip.baselineDueDate && slip.baselineSource === "AGREEMENT"
+      ? `its date when the agreement was accepted (${formatCalendarDate(slip.baselineDueDate)})`
+      : slip.baselineDueDate && slip.baselineSource === "APPLIED_HISTORY"
+        ? `its date before the first applied change (${formatCalendarDate(slip.baselineDueDate)})`
+        : "its current date";
+  const used = `${key} would be ${dayCount(slip.totalSlipDays)} later than ${from}, against a ${slip.budgetDays}-day budget`;
+  return slip.remainingDays >= 0
+    ? `${used}: ${dayCount(slip.remainingDays)} left after this change.`
+    : `${used}: over by ${dayCount(-slip.remainingDays)}.`;
+}
+
 const pageIds = navigation.map(([id]) => id) as readonly string[];
 const healthRank: Record<string, number> = {
   BREACHED: 0,
@@ -1544,6 +1569,44 @@ export function App() {
                                 </dd>
                               </>
                             )}
+                          {active?.slipBudgetDays !== undefined && (
+                            <>
+                              <dt>Slip budget</dt>
+                              <dd>
+                                Each linked item may move up to{" "}
+                                {dayCount(active.slipBudgetDays)} later than its
+                                Jira date when the owner accepted, as long as
+                                the promise date holds.
+                                <ul className="plain-list">
+                                  {workspace.work.work
+                                    .filter((w) =>
+                                      active.supportingWorkIds.includes(w.id),
+                                    )
+                                    .map((w) => {
+                                      const used = slipUsage(
+                                        current.value,
+                                        active,
+                                        w,
+                                      );
+                                      return (
+                                        <li key={w.id}>
+                                          <span className="ref">
+                                            {w.displayKey}
+                                          </span>{" "}
+                                          {used === undefined
+                                            ? "can’t be measured: no Jira date when accepted"
+                                            : used <= 0
+                                              ? `none used · ${dayCount(active.slipBudgetDays!)} left`
+                                              : used > active.slipBudgetDays!
+                                                ? `${dayCount(used)} used · over by ${dayCount(used - active.slipBudgetDays!)}`
+                                                : `${dayCount(used)} used · ${dayCount(active.slipBudgetDays! - used)} left`}
+                                        </li>
+                                      );
+                                    })}
+                                </ul>
+                              </dd>
+                            </>
+                          )}
                         </dl>
                         <h3>What the evidence says</h3>
                         {current.value.closure ? (
@@ -2862,13 +2925,7 @@ export function App() {
                                     ? `Same as ${target}'s current date.`
                                     : `${p.slip.delayDays > 0 ? "+" : "−"}${Math.abs(p.slip.delayDays)} ${Math.abs(p.slip.delayDays) === 1 ? "day" : "days"} ${p.slip.delayDays > 0 ? "later" : "earlier"} than ${target}'s date when prepared.`}
                                 </li>
-                                <li>
-                                  {p.slip.budgetDays === undefined
-                                    ? "No slip budget is agreed for this commitment."
-                                    : p.slip.delayDays <= p.slip.budgetDays
-                                      ? `Within the ${p.slip.budgetDays}-day slip budget.`
-                                      : `Outside the ${p.slip.budgetDays}-day slip budget.`}
-                                </li>
+                                <li>{slipBudgetText(p.slip, target)}</li>
                                 <li>
                                   {p.slip.exceedsCommitmentDeadline
                                     ? "Moves past the promise date. Renegotiating the promise is a separate agreement revision."
@@ -2979,6 +3036,27 @@ export function App() {
                                         <dd>
                                           A site administrator, in Connections ›
                                           Connection diagnostics.
+                                        </dd>
+                                      </>
+                                    ) : p.slip &&
+                                      p.slip.budgetDays !== undefined &&
+                                      !p.slip.withinBudget ? (
+                                      <>
+                                        <dt>Why it was held</dt>
+                                        <dd>
+                                          {p.slip.exceedsCommitmentDeadline
+                                            ? "The new date is after the promise date, so the change is outside the agreed slip budget. "
+                                            : ""}
+                                          {slipBudgetText(p.slip, target)}{" "}
+                                          Changes outside the budget need an
+                                          exception from the person who approves
+                                          them in Decionis.
+                                        </dd>
+                                        <dt>Other options</dt>
+                                        <dd>
+                                          Repair the blocker, reduce scope, or
+                                          renegotiate the promise with its
+                                          owner.
                                         </dd>
                                       </>
                                     ) : (
@@ -4006,6 +4084,12 @@ export function App() {
                 active,
                 target.targetDate ?? null,
                 recoveryDate,
+                slipBaselineFor(
+                  current.value,
+                  active,
+                  target,
+                  target.targetDate ?? null,
+                ),
               );
             } catch {
               return null;
@@ -4030,13 +4114,7 @@ export function App() {
                         ? `Same as ${target.displayKey}'s current date.`
                         : `${slip.delayDays > 0 ? "+" : "−"}${days} ${days === 1 ? "day" : "days"} ${slip.delayDays > 0 ? "later" : "earlier"} than ${target.displayKey}'s current date.`}
                   </li>
-                  <li>
-                    {slip.budgetDays === undefined
-                      ? "No slip budget is agreed for this commitment."
-                      : slip.delayDays <= slip.budgetDays
-                        ? `Within the ${slip.budgetDays}-day slip budget.`
-                        : `Outside the ${slip.budgetDays}-day slip budget.`}
-                  </li>
+                  <li>{slipBudgetText(slip, target.displayKey)}</li>
                   <li>
                     {slip.exceedsCommitmentDeadline
                       ? `Moves past the promise date (${promise}). Renegotiate the promise separately.`

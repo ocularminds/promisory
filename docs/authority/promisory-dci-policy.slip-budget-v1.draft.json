@@ -112,7 +112,7 @@
         "action": "AUTO_APPROVE",
         "severity": "routine"
       },
-      "rationale": "Promisory computes withinSlipBudget server-side from the owner-accepted agreement and the current Jira date; the executor computes delayDays from the bound dates. Changes inside the agreed envelope and an institutional 14-day cap proceed with the normal review, grant and claim."
+      "rationale": "Promisory computes withinSlipBudget server-side as the cumulative slip from the Jira date recorded when the owner accepted the agreement (ADR 0024); the executor computes the per-move delayDays from the bound dates. Changes inside the agreed envelope and an institutional 14-day cap proceed with the normal review, grant and claim."
     },
     {
       "rule_id": "escalate_outside_slip_budget",
