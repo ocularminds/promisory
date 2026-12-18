@@ -1,5 +1,7 @@
 # Promisory · Devpost submission v2 (rewrite)
 
+> **Superseded on 18 December 2026 by [submission v3](submission-v3.md).** This 16 November plan is kept as a record. Its ⟦VERIFY⟧ items were resolved or removed in the applied story, and its slip-budget claims describe an unreleased policy.
+
 Prepared 16 November 2026 for the existing Codegeist 2026 draft (submission 1294240). **Nothing here has been entered into Devpost.** Paste field by field once the live checks marked ⟦VERIFY⟧ have evidence; delete any sentence whose ⟦VERIFY⟧ fails rather than softening it. The saved v1 copy stays in `project-story.md` and `fields.json` as the record of what is currently saved.
 
 ---
