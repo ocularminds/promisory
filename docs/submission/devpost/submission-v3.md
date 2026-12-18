@@ -34,17 +34,25 @@ Roadmaps track work. Promisory tracks the promise the work is for. And because a
 
 **1. See the risk.** A commitment records an outcome, a beneficiary, one accountable owner, a deadline in an explicit time zone, and the conditions that prove it was delivered. Promisory links it to the real Jira hierarchy, explicit dependencies and versioned PRD requirements. When a bug on the path is reopened, a Blocks link is added or the relevant PRD section changes, the affected commitments, their owners and any stated value at stake appear in each person's inbox, filtered to what that person may see.
 
+The Overview opens on the one promise that needs a decision: what blocks it, who owns it, and when it is due, in the promise's own time zone. The commitment list can be sorted by deadline or delivery health and shows how many findings each one has and when they were last checked. From the Jira issue panel or the Confluence macro, one click opens the commitment it affects.
+
 The Promisory Rovo agent turns a PRD into candidate commitments, each cited to the exact section and revision, and then stops. A person names the owner, deadline and acceptance conditions.
 
 *On our test site:* a reopened bug produced an affected-commitment notice in 12.6 seconds. Rovo proposed five cited candidates from a real Confluence PRD and created a draft only after explicit confirmation.
 
 **2. Act within limits.** When work slips, Promisory lays out the choices: repair the blocker, reduce scope, or renegotiate the promise. Moving a Jira date never silently moves the commitment. Every date change needs an independent reviewer. Then a separate authority service must approve that exact change before the single permitted Jira write runs, and Promisory reads the result back. The agent can draft a change, but it has no way to approve or apply one.
 
-An owner can agree a slip budget in advance. Promisory measures it from the dates the owner agreed to, so several small moves or a manual Jira edit cannot add up past it unnoticed.
+Each step of the approval handoff is visible:
+- The commitment shows who must approve and when the request expires.
+- The approver receives a review request in their Promisory inbox. Nothing is sent outside the app.
+- Apply stays disabled, with the reason, until the approval is recorded.
+- If a change is held, Promisory says so plainly ("Held. Nothing changed in Jira."), names what is missing and who can fix it, and leaves the attempt on record.
+
+An owner can agree a slip budget in advance. Promisory measures it from the dates the owner agreed to, so several small moves or a manual Jira edit cannot add up past it unnoticed. Before anything is prepared, the recovery preview shows how many days of the budget a change would use and how many would be left.
 
 *On our test site:* a reviewed Jira date change completed end to end with read-back. A second attempt against an issue with an unresolved earlier claim was blocked before dispatch, with nothing written.
 
-**3. Prove delivery.** A closed ticket is not a kept promise. A commitment is fulfilled only when the designated person verifies its agreed conditions. Later regressions stay visible, and the earlier verification is preserved. A project ledger shows the stated value currently exposed, how many promises were kept by their *original* date, and how many days of warning a beneficiary had before a deadline moved. It reports project numbers only and never ranks people.
+**3. Prove delivery.** A closed ticket is not a kept promise. A commitment is fulfilled only when the designated person verifies its agreed conditions. Later regressions stay visible, and the earlier verification is preserved. A project ledger shows the stated value currently exposed, how many promises were kept by their *original* date, and how many days of warning a beneficiary had before a deadline moved. It reports project numbers only and never ranks people. A short glossary, "How Promisory decides", keeps delivery health, review, execution authority, fulfilment and readiness apart in plain words.
 
 *On our test site:* the verifier accepted the agreed evidence separately from the Jira status and from the execution record.
 
@@ -61,12 +69,20 @@ The one external action, a Jira due-date change, is authorized by Decionis and e
 - **An uncertain write.** We cut the acknowledgement on a real Jira write and restarted the executor. Jira's history proved the change had landed, but the authority record could not be reconciled: the original grant had not committed to the expected effect before dispatch. We changed the adapter to bind that commitment before every grant.
 - **Live platform behaviour.** Forge SQL rejects a bound `LIMIT`, and real Rovo invocations carry metadata our fixtures did not. Both were found on the test site, fixed and covered by contract tests.
 - **Saying "unknown" without saying "fine".** Empty Graph results, missing permissions and stale sources had to stay visible instead of averaging into a reassuring green.
+- **An approval nobody saw.** A design review after the video found that a prepared change waited for an approver who had no way to learn of it, so it could expire unseen. Review requests now reach the approver's inbox, and the requester can see whose decision is pending.
+- **A budget that never ran out.** Slip budgets were first checked one move at a time, so three small moves could each pass. We now measure every move from the date the owner agreed to, including edits made directly in Jira.
 
 ### Accomplishments that we're proud of
 
 - A reviewed Jira date change completed end to end on the test site under the reusable policy. The grant was claimed, Jira acknowledged the write and the value was read back, and finalization was recorded.
 - Three read-only MCP tools were discovered by an external client. The commitments tool returned five permitted commitments, with no Teamwork Graph context.
 - 194 automated domain, contract and permission tests, plus 25 browser checks with WCAG 2.2 AA scans.
+- Since the 3 December video, after a heuristic design review of the workspace:
+  - state badges pair an icon with a plain label, so state is never shown by colour alone;
+  - forms move focus to the first field that needs attention;
+  - a dialog asks before discarding unsaved input;
+  - every error appears next to the action that failed;
+  - on a phone, the commitment detail opens full screen and scrolls to its actions.
 
 ### What we learned
 
@@ -76,7 +92,7 @@ The most useful thing to record is the **original** promise. Teams renegotiate d
 
 ### What's next for Promisory
 
-The app judges install is newer than our 3 December video: the workspace was refined after a design review. The flow is the same, and the labels are clearer.
+The app judges install is newer than our 3 December video. The flow is the same. Views are now named for the place ("Overview", "Reviews", "Inbox") and the filters for the people ("All commitments", "Mine and my team’s", "Touching my work", "Customer promises").
 
 Pilots with three design-partner teams (engineering delivery, product operations and customer success), measuring time to the first useful finding, notice lead time and promises kept against each team's own baseline. We are not claiming customer results yet.
 
