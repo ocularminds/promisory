@@ -55,6 +55,7 @@ modules:
         - promisory-gate-readiness
         - promisory-fulfillment
         - promisory-my-reviews
+        - promisory-brief
         - promisory-propose
         - promisory-page-sections
         - promisory-propose-from-page
@@ -71,10 +72,9 @@ modules:
       name: commitment context
       function: mcp-commitments
       actionVerb: GET
-      description: Read-only. Return permitted commitments, delivery-health reasons,
-        typed impact paths, fulfillment state or your pending reviews for a Jira
-        project. Set view to context, impact, fulfillment or reviews. Teamwork
-        Graph context is omitted.
+      description: Read-only. Permitted commitments for a Jira project. Set view to
+        context, impact, fulfillment, reviews or brief (a cited summary per
+        commitment). Teamwork Graph context is omitted.
       inputs:
         projectId: &a1
           title: Stable numeric Jira project ID
@@ -189,6 +189,24 @@ modules:
       actionVerb: GET
       description: Read the current user’s permitted review context.
       inputs: *a5
+    - key: promisory-brief
+      function: rovo-brief
+      actionVerb: GET
+      name: commitment brief
+      description: "Read a cited summary per permitted commitment, most urgent first:
+        health with cited work, changes since a time, the decision waiting and
+        who decides, slip budget and fulfillment. For summaries and update
+        drafts. Sends nothing."
+      inputs:
+        projectId: *a1
+        commitmentId: *a2
+        workId: *a3
+        requirementId: *a4
+        since:
+          title: Changes after this instant
+          type: string
+          required: false
+          description: Optional ISO 8601 instant. Only changes observed after it are listed.
     - key: promisory-propose
       function: rovo-propose
       actionVerb: CREATE
@@ -353,6 +371,8 @@ modules:
       handler: rovo.explainFulfillment
     - key: rovo-my-reviews
       handler: rovo.listMyReviews
+    - key: rovo-brief
+      handler: rovo.getBrief
     - key: rovo-propose
       handler: rovo.proposeCommitment
     - key: rovo-recovery

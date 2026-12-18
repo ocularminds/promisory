@@ -2566,3 +2566,19 @@ small.date-conflict {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+/* Ask Rovo on the commitment detail: fixed questions that carry exact IDs. */
+.ask-rovo {
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.ask-rovo h3 {
+  margin: 0 0 10px;
+  font-size: var(--text-ui);
+}
+.ask-rovo .button-row button {
+  flex: 1 1 auto;
+}
+.ask-rovo .footnote {
+  margin-top: 10px;
+}

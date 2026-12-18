@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { id, externalId, SCHEMA_VERSION } from "@promisory/contracts";
+import { id, externalId, instant, SCHEMA_VERSION } from "@promisory/contracts";
 import {
   activeVersion,
   commitmentLifecycle,
@@ -8,6 +8,7 @@ import {
   bindingApplies,
   DomainError,
   ensure,
+  projectBrief,
 } from "@promisory/domain";
 import { serviceFor } from "./context";
 import { reportFailure } from "./diagnostics";
@@ -72,7 +73,8 @@ async function tool(
     | "lifecycle"
     | "requirement"
     | "fulfillment"
-    | "reviews",
+    | "reviews"
+    | "brief",
   channel: "ROVO" | "MCP" = "ROVO",
 ) {
   let phase = "input";
@@ -80,6 +82,13 @@ async function tool(
     const input = selection.parse(
       inputs(payload, Object.keys(selection.shape)),
     );
+    // Only the brief reads "since": changes observed after it are reported.
+    const since =
+      kind === "brief"
+        ? z
+            .strictObject({ since: instant.optional() })
+            .parse(inputs(payload, ["since"])).since
+        : undefined;
     phase = "context";
     const { service } = await serviceFor(context, "ROVO");
     phase = "workspace";
@@ -89,7 +98,8 @@ async function tool(
       (c) => !input.commitmentId || c.value.id === input.commitmentId,
     );
     const commitments = permitted.slice(0, 25);
-    if (permitted.length > commitments.length)
+    // The brief applies its own ordered limit and says so.
+    if (kind !== "brief" && permitted.length > commitments.length)
       workspace.unknowns.push(
         "The response is limited to 25 commitments. Select an exact commitment to continue.",
       );
@@ -167,139 +177,147 @@ async function tool(
           }))
         : undefined;
     const result =
-      kind === "impact"
-        ? {
-            assessments,
-            graph: workspace.graph,
-            recentChanges: workspace.changeImpacts
-              .filter((i) =>
-                commitments.some((c) => c.value.id === i.commitmentId),
-              )
-              .slice(0, 10)
-              .map((i) => ({
-                commitmentId: i.commitmentId,
-                relation: i.relation,
-                observedAt: i.signal.observedAt,
-                explanation: describeChange(i, workspace),
-              })),
-            ...(relations
-              ? {
-                  graphRelations: relations,
-                  graphRelationsNote:
-                    "Deployments and goals are Teamwork Graph context and candidate evidence. They do not verify an acceptance condition without the agreed verifier.",
-                }
-              : {}),
-          }
-        : kind === "people"
+      kind === "brief"
+        ? projectBrief(workspace, input.projectId, {
+            commitmentId: input.commitmentId,
+            since,
+          })
+        : kind === "impact"
           ? {
-              ...(relations && "teams" in relations
+              assessments,
+              graph: workspace.graph,
+              recentChanges: workspace.changeImpacts
+                .filter((i) =>
+                  commitments.some((c) => c.value.id === i.commitmentId),
+                )
+                .slice(0, 10)
+                .map((i) => ({
+                  commitmentId: i.commitmentId,
+                  relation: i.relation,
+                  observedAt: i.signal.observedAt,
+                  explanation: describeChange(i, workspace),
+                })),
+              ...(relations
                 ? {
-                    graphTeams: relations.teams,
-                    graphTeamsNote:
-                      "Teams and members discovered through Teamwork Graph. Membership is not a role binding, ownership or approval authority.",
+                    graphRelations: relations,
+                    graphRelationsNote:
+                      "Deployments and goals are Teamwork Graph context and candidate evidence. They do not verify an acceptance condition without the agreed verifier.",
                   }
                 : {}),
-              people,
-              bindings: workspace.projectState?.value.bindings.map(
-                (binding) => ({
-                  ...binding,
-                  subject: people.find(
-                    (person) => person.accountId === binding.accountId,
-                  ) ?? {
-                    accountId: binding.accountId,
-                    displayName: null,
-                    displayNameAmbiguous: true,
-                  },
-                }),
-              ),
             }
-          : kind === "requirement"
-            ? requirements.map((r) => ({
-                requirement: r,
-                work: workspace.work.work.filter((w) =>
-                  r.confirmedWorkIds.includes(w.id),
+          : kind === "people"
+            ? {
+                ...(relations && "teams" in relations
+                  ? {
+                      graphTeams: relations.teams,
+                      graphTeamsNote:
+                        "Teams and members discovered through Teamwork Graph. Membership is not a role binding, ownership or approval authority.",
+                    }
+                  : {}),
+                people,
+                bindings: workspace.projectState?.value.bindings.map(
+                  (binding) => ({
+                    ...binding,
+                    subject: people.find(
+                      (person) => person.accountId === binding.accountId,
+                    ) ?? {
+                      accountId: binding.accountId,
+                      displayName: null,
+                      displayNameAmbiguous: true,
+                    },
+                  }),
                 ),
-                affectedCommitments: commitments
-                  .filter(
-                    (c) =>
-                      activeVersion(c.value)?.requirementIds.includes(r.id) ||
-                      assessments.some(
-                        (a) =>
-                          a.commitmentId === c.value.id &&
-                          a.paths.some((p) =>
-                            p.nodeIds.some((id) =>
-                              r.confirmedWorkIds.includes(id),
-                            ),
-                          ),
-                      ),
-                  )
-                  .map((c) => ({
-                    commitmentId: c.value.id,
-                    revision: c.revision,
-                    assessment: assessments.find(
-                      (a) => a.commitmentId === c.value.id,
-                    ),
-                  })),
-              }))
-            : kind === "lifecycle"
-              ? {
-                  planning: workspace.projectState?.value.planning,
-                  artifacts: workspace.projectState?.value.artifacts,
-                  requirements,
-                  gates: workspace.gates,
-                }
-              : kind === "fulfillment"
-                ? commitments.map((c) => ({
-                    commitmentId: c.value.id,
-                    revision: c.revision,
-                    acceptance: activeVersion(c.value)?.acceptance,
-                    outcomes: c.value.outcomes.slice(-10),
-                  }))
-                : kind === "reviews"
-                  ? commitments
-                      .filter((c) =>
-                        workspace.projectState?.value.bindings.some((b) =>
-                          bindingApplies(
-                            b,
-                            service.ctx,
-                            workspace.now,
-                            [input.projectId, c.value.id],
-                            ["APPROVER"],
-                          ),
-                        ),
-                      )
-                      .map((c) => ({
-                        commitmentId: c.value.id,
-                        revision: c.revision,
-                        proposals: c.value.proposals
-                          .filter(
-                            (p) =>
-                              p.createdByAccountId !== workspace.principal &&
-                              !c.value.operations.some(
-                                (o) => o.proposalId === p.id,
+              }
+            : kind === "requirement"
+              ? requirements.map((r) => ({
+                  requirement: r,
+                  work: workspace.work.work.filter((w) =>
+                    r.confirmedWorkIds.includes(w.id),
+                  ),
+                  affectedCommitments: commitments
+                    .filter(
+                      (c) =>
+                        activeVersion(c.value)?.requirementIds.includes(r.id) ||
+                        assessments.some(
+                          (a) =>
+                            a.commitmentId === c.value.id &&
+                            a.paths.some((p) =>
+                              p.nodeIds.some((id) =>
+                                r.confirmedWorkIds.includes(id),
                               ),
-                          )
-                          .slice(-10),
-                        reviews: c.value.reviews
-                          .filter(
-                            (r) => r.reviewerAccountId === workspace.principal,
-                          )
-                          .slice(-10),
-                      }))
-                  : commitments.map((c) => ({
+                            ),
+                        ),
+                    )
+                    .map((c) => ({
                       commitmentId: c.value.id,
                       revision: c.revision,
-                      agreementState: activeVersion(c.value)
-                        ? "ACCEPTED"
-                        : "DRAFT",
-                      // Separate from delivery health; closed commitments carry no health.
-                      lifecycle: commitmentLifecycle(c.value),
-                      ...(c.value.closure ? { closure: c.value.closure } : {}),
-                      commitment: activeVersion(c.value) ?? c.value.draft,
                       assessment: assessments.find(
                         (a) => a.commitmentId === c.value.id,
                       ),
-                    }));
+                    })),
+                }))
+              : kind === "lifecycle"
+                ? {
+                    planning: workspace.projectState?.value.planning,
+                    artifacts: workspace.projectState?.value.artifacts,
+                    requirements,
+                    gates: workspace.gates,
+                  }
+                : kind === "fulfillment"
+                  ? commitments.map((c) => ({
+                      commitmentId: c.value.id,
+                      revision: c.revision,
+                      acceptance: activeVersion(c.value)?.acceptance,
+                      outcomes: c.value.outcomes.slice(-10),
+                    }))
+                  : kind === "reviews"
+                    ? commitments
+                        .filter((c) =>
+                          workspace.projectState?.value.bindings.some((b) =>
+                            bindingApplies(
+                              b,
+                              service.ctx,
+                              workspace.now,
+                              [input.projectId, c.value.id],
+                              ["APPROVER"],
+                            ),
+                          ),
+                        )
+                        .map((c) => ({
+                          commitmentId: c.value.id,
+                          revision: c.revision,
+                          proposals: c.value.proposals
+                            .filter(
+                              (p) =>
+                                p.createdByAccountId !== workspace.principal &&
+                                !c.value.operations.some(
+                                  (o) => o.proposalId === p.id,
+                                ),
+                            )
+                            .slice(-10),
+                          reviews: c.value.reviews
+                            .filter(
+                              (r) =>
+                                r.reviewerAccountId === workspace.principal,
+                            )
+                            .slice(-10),
+                        }))
+                    : commitments.map((c) => ({
+                        commitmentId: c.value.id,
+                        revision: c.revision,
+                        agreementState: activeVersion(c.value)
+                          ? "ACCEPTED"
+                          : "DRAFT",
+                        // Separate from delivery health; closed commitments carry no health.
+                        lifecycle: commitmentLifecycle(c.value),
+                        ...(c.value.closure
+                          ? { closure: c.value.closure }
+                          : {}),
+                        commitment: activeVersion(c.value) ?? c.value.draft,
+                        assessment: assessments.find(
+                          (a) => a.commitmentId === c.value.id,
+                        ),
+                      }));
     const references = [
       ...workspace.work.work.map((w) => w.source),
       ...workspace.graph.sources,
@@ -387,7 +405,7 @@ export function externalProjection(value: unknown): unknown {
   return value;
 }
 const mcpViews = {
-  commitments: ["context", "impact", "fulfillment", "reviews"],
+  commitments: ["context", "impact", "fulfillment", "reviews", "brief"],
   people: ["people"],
   lifecycle: ["lifecycle", "requirement"],
 } as const;
@@ -440,6 +458,9 @@ export const explainFulfillment = (payload: unknown, context: unknown) =>
   tool(payload, context, "fulfillment");
 export const listMyReviews = (payload: unknown, context: unknown) =>
   tool(payload, context, "reviews");
+/** One cited fact pack per commitment: state, reasons, changes, decision, slip and fulfillment. */
+export const getBrief = (payload: unknown, context: unknown) =>
+  tool(payload, context, "brief");
 /** Read permitted PRD sections as quoted, untrusted evidence. */
 export async function readPageSections(payload: unknown, context: unknown) {
   try {

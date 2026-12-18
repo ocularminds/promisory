@@ -57,7 +57,7 @@ const mcpTools = [
     "commitments",
     "mcpCommitments",
     "commitment context",
-    "Read-only. Return permitted commitments, delivery-health reasons, typed impact paths, fulfillment state or your pending reviews for a Jira project. Set view to context, impact, fulfillment or reviews. Teamwork Graph context is omitted.",
+    "Read-only. Permitted commitments for a Jira project. Set view to context, impact, fulfillment, reviews or brief (a cited summary per commitment). Teamwork Graph context is omitted.",
   ],
   [
     "people",
@@ -87,6 +87,22 @@ export function makeManifest(
       inputs: readInputs,
     }),
   );
+  actions.push({
+    key: "promisory-brief",
+    function: "rovo-brief",
+    actionVerb: "GET",
+    name: "commitment brief",
+    description:
+      "Read a cited summary per permitted commitment, most urgent first: health with cited work, changes since a time, the decision waiting and who decides, slip budget and fulfillment. For summaries and update drafts. Sends nothing.",
+    inputs: {
+      ...readInputs,
+      since: {
+        ...input("Changes after this instant", "string", false),
+        description:
+          "Optional ISO 8601 instant. Only changes observed after it are listed.",
+      },
+    },
+  });
   actions.push({
     key: "promisory-propose",
     function: "rovo-propose",
@@ -299,6 +315,7 @@ export function makeManifest(
           key: `rovo-${key}`,
           handler: `rovo.${handler}`,
         })),
+        { key: "rovo-brief", handler: "rovo.getBrief" },
         { key: "rovo-propose", handler: "rovo.proposeCommitment" },
         { key: "rovo-recovery", handler: "rovo.draftRecoveryProposal" },
         { key: "rovo-page-sections", handler: "rovo.readPageSections" },
